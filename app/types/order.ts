@@ -1,6 +1,6 @@
 export interface OrderData {
   orderId: string;          
-  createdAt: any;           
+  createdAt: unknown;           
   
   client: {
     fullName: string;

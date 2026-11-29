@@ -1,117 +1,208 @@
-'use client';
+import type { Metadata } from "next";
+import Link from "next/link";
+import Image from "next/image";
+import { getPublishedBlogs } from "@/lib/publicBlogs";
+import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
 
-import { useState, useEffect } from 'react';
-import { db } from '../lib/firebase';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
-import Link from 'next/link';
+export const dynamic = "force-dynamic";
 
-export default function BlogPage() {
-  const [posts, setPosts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+const BASE_URL = "https://mohsinshahzad.vercel.app";
 
-  useEffect(() => {
-    async function fetchPosts() {
-      try {
-        const q = query(collection(db, 'blogs'), orderBy('createdAt', 'desc'));
-        const querySnapshot = await getDocs(q);
-        const postsList = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setPosts(postsList);
-      } catch (error) {
-        console.error('Error fetching blogs:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchPosts();
-  }, []);
+export const metadata: Metadata = {
+  title: "Developer Blog | Muhammad Mohsin Shahzad",
+  description:
+    "Explore practical tutorials, technology insights, and guides on Next.js, full-stack development, AI automation, and software engineering.",
+  alternates: {
+    canonical: `${BASE_URL}/blog`,
+  },
+  openGraph: {
+    title: "Developer Blog | Muhammad Mohsin Shahzad",
+    description:
+      "Practical tutorials, technology insights, and guides for modern web development and software engineering.",
+    url: `${BASE_URL}/blog`,
+    siteName: "Muhammad Mohsin Shahzad Portfolio",
+    type: "website",
+    images: [{
+      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
+      width: 763,
+      height: 1017,
+      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
+    }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
+    title: "Developer Blog | Muhammad Mohsin Shahzad",
+    description:
+      "Tutorials, technology insights, and practical guides for modern web development.",
+  },
+};
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
-        <p className="text-emerald-400 animate-pulse text-lg font-medium">Loading articles...</p>
-      </div>
+function getDateValue(date: unknown): number {
+  if (!date) return 0;
+
+  if (date instanceof Date) {
+    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+  }
+
+  if (typeof date === "string" || typeof date === "number") {
+    const parsed = new Date(date).getTime();
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+
+  if (typeof date !== "object") return 0;
+
+  if ("toDate" in date && typeof date.toDate === "function") {
+    const converted = date.toDate();
+    return converted instanceof Date && !Number.isNaN(converted.getTime())
+      ? converted.getTime()
+      : 0;
+  }
+
+  if ("seconds" in date && typeof date.seconds === "number") {
+    return date.seconds * 1000;
+  }
+
+  if ("_seconds" in date && typeof date._seconds === "number") {
+    return date._seconds * 1000;
+  }
+
+  return 0;
+}
+
+function formatDate(date: unknown): string {
+  const timestamp = getDateValue(date);
+
+  if (!timestamp) return "Recently Published";
+
+  return new Date(timestamp).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function createSlug(blog: {
+  id: string;
+  slug?: string;
+  title?: string;
+}) {
+  return (
+    blog.slug ||
+    blog.title
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") ||
+    blog.id
+  );
+}
+
+export default async function BlogPage() {
+  let blogs: Awaited<ReturnType<typeof getPublishedBlogs>> = [];
+  let loadError = false;
+
+  try {
+    blogs = await getPublishedBlogs();
+
+    blogs.sort(
+      (a, b) => getDateValue(b.createdAt) - getDateValue(a.createdAt)
     );
+  } catch (error) {
+    console.error("Blog listing: Unable to load published articles:", error);
+    loadError = true;
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white py-16 px-4 md:px-8">
-      <div className="max-w-5xl mx-auto">
-        
-        {/* Header */}
-        <div className="text-center mb-16">
-          <Link href="/" className="text-sm text-emerald-400 hover:underline mb-4 inline-block">
-            ← Back to Portfolio
-          </Link>
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-4 text-white">Insights & Articles</h1>
-          <p className="text-gray-400 max-w-2xl mx-auto text-base">
-            Thoughts, tutorials, and deep dives into full-stack development, modern architectures, and web engineering.
+    <main className="min-h-screen bg-slate-950 text-white">
+      <section className="max-w-7xl mx-auto px-6 py-20">
+        <div className="text-center mb-14">
+          <span className="text-blue-400 uppercase tracking-widest text-sm font-semibold">
+            Insights & Knowledge
+          </span>
+
+          <h1 className="text-4xl md:text-6xl font-extrabold mt-4">
+            Developer <span className="text-blue-500">Blog</span>
+          </h1>
+
+          <p className="text-slate-400 mt-5 max-w-2xl mx-auto">
+            Tutorials, technology insights, and practical guides
+            for modern web development and software engineering.
           </p>
         </div>
 
-        {posts.length === 0 ? (
-          <div className="text-center bg-gray-800 p-12 rounded-2xl border border-gray-700 max-w-lg mx-auto shadow-xl">
-            <p className="text-gray-400 mb-2">No articles published yet.</p>
-            <p className="text-xs text-gray-500">Check back soon for new content!</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {posts.map((post) => (
-              <Link 
-                key={post.id} 
-                href={`/blog/${post.slug}`}
-                className="bg-gray-800 border border-gray-700 rounded-2xl overflow-hidden shadow-lg hover:border-emerald-500/50 transition-all flex flex-col justify-between group"
-              >
-                <div>
-                  {post.coverImage && (
-                    <div className="h-52 w-full overflow-hidden bg-gray-900 relative">
-                      <img 
-                        src={post.coverImage} 
-                        alt={post.title} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-                  )}
-                  <div className="p-6">
-                    <div className="flex items-center justify-between text-xs text-gray-400 mb-3">
-                      <span>
-                        {post.createdAt?.seconds 
-                          ? new Date(post.createdAt.seconds * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) 
-                          : 'Recent'}
-                      </span>
-                    </div>
-
-                    <h2 className="text-2xl font-bold text-white mb-3 group-hover:text-emerald-400 transition-colors">
-                      {post.title}
-                    </h2>
-                    
-                    <p className="text-gray-300 text-sm line-clamp-3 leading-relaxed mb-4">
-                      {post.excerpt}
-                    </p>
-                    
-                    {post.tags && post.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mb-2">
-                        {post.tags.slice(0, 4).map((tag: string, i: number) => (
-                          <span key={i} className="text-xs px-2.5 py-1 bg-gray-900 text-gray-300 rounded-md border border-gray-700">
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="px-6 pb-6 pt-0 flex items-center text-emerald-400 text-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
-                  Read Article →
-                </div>
-              </Link>
-            ))}
+        {loadError && (
+          <div className="text-center py-12 text-red-400">
+            Unable to load articles. Please try again later.
           </div>
         )}
 
-      </div>
-    </div>
+        {!loadError && blogs.length === 0 && (
+          <div className="text-center py-20 border border-slate-800 rounded-2xl">
+            <h2 className="text-xl font-bold">
+              No Published Articles Yet
+            </h2>
+
+            <p className="text-slate-400 mt-3">
+              New articles will appear here after publishing from Admin.
+            </p>
+          </div>
+        )}
+
+        {!loadError && blogs.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {blogs.map((blog) => {
+              const image = optimizeCloudinaryImageUrl(blog.image || blog.coverImage);
+              const tags = Array.isArray(blog.tags)
+                ? blog.tags.join("  ")
+                : blog.tags || "Technology";
+
+              return (
+                <article
+                  key={blog.id}
+                  className="group bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-blue-500/50 transition-all"
+                >
+                  <div className="relative aspect-video bg-slate-800 overflow-hidden">
+                    {image ? (
+                      <Image src={image} alt={blog.title || "Blog cover"} fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-blue-400 text-5xl font-bold">
+                        DEV
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-6 space-y-4">
+                    <div className="flex justify-between items-center gap-3">
+                      <span className="text-xs text-blue-400 font-semibold">
+                        {tags}
+                      </span>
+
+                      <span className="text-xs text-slate-500 whitespace-nowrap">
+                        {formatDate(blog.createdAt)}
+                      </span>
+                    </div>
+
+                    <h2 className="text-xl font-bold leading-snug group-hover:text-blue-400 transition-colors">
+                      {blog.title || "Untitled Article"}
+                    </h2>
+
+                    <p className="text-sm text-slate-400 leading-relaxed line-clamp-3">
+                      {blog.excerpt ||
+                        "Explore this article and discover more about modern technology."}
+                    </p>
+
+                    <Link
+                      href={`/blog/${createSlug(blog)}`}
+                      className="inline-flex items-center gap-2 text-sm font-bold text-blue-400 hover:text-blue-300 pt-2"
+                    >
+                      Read Article <span aria-hidden="true"></span>
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

@@ -39,3 +39,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Firebase Admin credentials - NEVER commit
+serviceAccountKey.json
+firebase-service-account.json
+*-firebase-adminsdk-*.json
+
+# Local backups and temporary audit outputs
+*.backup-*
+*.bak
+/backups/
+**/backups/
+*.log
+eslint-audit-*.json
+tsc-admin-exit-code.txt
+seo-technical-audit-*.txt
+seo-technical-details-*.txt

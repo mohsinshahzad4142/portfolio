@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { db } from '../../lib/firebase'; // Updated relative path
-import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
 
 interface BlogPost {
@@ -13,8 +11,48 @@ interface BlogPost {
   content: string;
   coverImage: string;
   tags: string[];
-  createdAt: any;
+  createdAt: unknown;
   published: boolean;
+}
+interface AdminBlogsResponse {
+  collections?: {
+    collection: string;
+    records?: BlogPost[];
+  }[];
+}
+
+function getBlogTimestamp(value: unknown): number {
+  if (value instanceof Date) return value.getTime();
+
+  if (typeof value === "string" || typeof value === "number") {
+    const parsed = new Date(value).getTime();
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (typeof value === "object" && value !== null) {
+    const timestamp = value as {
+      seconds?: unknown;
+      _seconds?: unknown;
+      toDate?: () => Date;
+    };
+
+    if (typeof timestamp.toDate === "function") {
+      const date = timestamp.toDate();
+      return date instanceof Date && Number.isFinite(date.getTime())
+        ? date.getTime()
+        : 0;
+    }
+
+    if (typeof timestamp.seconds === "number") return timestamp.seconds * 1000;
+    if (typeof timestamp._seconds === "number") return timestamp._seconds * 1000;
+  }
+
+  return 0;
+}
+
+function formatBlogDate(value: unknown): string {
+  const time = getBlogTimestamp(value);
+  return time > 0 ? new Date(time).toLocaleDateString() : "Just now";
 }
 
 export default function AdminBlogsPage() {
@@ -35,12 +73,20 @@ export default function AdminBlogsPage() {
   // Fetch blogs from Firestore
   const fetchBlogs = async () => {
     try {
-      const q = query(collection(db, 'blogs'), orderBy('createdAt', 'desc'));
-      const querySnapshot = await getDocs(q);
-      const blogList: BlogPost[] = [];
-      querySnapshot.forEach((docSnap) => {
-        blogList.push({ id: docSnap.id, ...docSnap.data() } as BlogPost);
-      });
+      const response = await fetch("/api/admin/data", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("Could not load blogs. Please check admin login.");
+      }
+
+      const result = (await response.json()) as AdminBlogsResponse;
+      const blogCollection = result.collections?.find(
+        (item) => item.collection === "blogs"
+      );
+
+      const blogList = [...(blogCollection?.records ?? [])].sort(
+        (a, b) => getBlogTimestamp(b.createdAt) - getBlogTimestamp(a.createdAt)
+      );
+
       setBlogs(blogList);
     } catch (error) {
       console.error('Error fetching blogs:', error);
@@ -50,7 +96,11 @@ export default function AdminBlogsPage() {
   };
 
   useEffect(() => {
-    fetchBlogs();
+    const timeoutId = window.setTimeout(() => {
+      void fetchBlogs();
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   // Auto-generate slug from title
@@ -69,10 +119,10 @@ export default function AdminBlogsPage() {
     if (!file) return;
 
     setUploadingImage(true);
-    
+
     const formData = new FormData();
     formData.append("file", file);
-    
+
     const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "ml_default";
     const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
 
@@ -85,19 +135,19 @@ export default function AdminBlogsPage() {
         method: "POST",
         body: formData,
       });
-      
+
       const data = await res.json();
       console.log("Cloudinary Response:", data); // Check browser console for exact error message if any
-      
+
       if (data.secure_url) {
         setCoverImage(data.secure_url);
-        alert("Image uploaded successfully to Cloudinary! 📸");
+        alert("Image uploaded successfully to Cloudinary! ðŸ“¸");
       } else {
         throw new Error(data.error?.message || "Upload failed");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Upload error:", error);
-      alert(`Failed to upload image: ${error.message || 'Check console'}`);
+      const message = error instanceof Error ? error.message : "Check console";
     } finally {
       setUploadingImage(false);
     }
@@ -113,19 +163,30 @@ export default function AdminBlogsPage() {
     setSubmitting(true);
     try {
       const tagArray = tags.split(',').map((t) => t.trim()).filter(Boolean);
-      
-      await addDoc(collection(db, 'blogs'), {
-        title,
-        slug,
-        excerpt,
-        content,
-        coverImage: coverImage || 'https://images.unsplash.com/photo-1555066931-4365d14bab8c', // Default fallback
-        tags: tagArray,
-        createdAt: serverTimestamp(),
-        published,
+
+      const response = await fetch("/api/admin/data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          collection: "blogs",
+          data: {
+            title,
+            slug,
+            excerpt,
+            content,
+            coverImage: coverImage || "https://images.unsplash.com/photo-1555066931-4365d14bab8c",
+            tags: tagArray,
+            createdAt: new Date().toISOString(),
+            published,
+          },
+        }),
       });
 
-      alert('Blog post published successfully! 🚀');
+      if (!response.ok) {
+        throw new Error("Blog save failed. Please check admin login.");
+      }
+
+      alert('Blog post published successfully! ðŸš€');
       // Reset form
       setTitle('');
       setSlug('');
@@ -146,7 +207,15 @@ export default function AdminBlogsPage() {
   const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this blog post?')) {
       try {
-        await deleteDoc(doc(db, 'blogs', id));
+        const response = await fetch("/api/admin/data", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ collection: "blogs", id }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Blog deletion failed. Please check admin login.");
+        }
         setBlogs(blogs.filter((b) => b.id !== id));
       } catch (error) {
         console.error('Error deleting blog:', error);
@@ -160,18 +229,18 @@ export default function AdminBlogsPage() {
         {/* Header */}
         <div className="flex justify-between items-center mb-8 border-b border-slate-800 pb-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">📝 Blog Management</h1>
+            <h1 className="text-3xl font-bold tracking-tight">ðŸ“ Blog Management</h1>
             <p className="text-slate-400 text-sm mt-1">Create, manage, and publish articles directly to Firestore.</p>
           </div>
           <Link href="/admin/orders" className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm font-medium transition">
-            ← Back to Orders
+            â† Back to Orders
           </Link>
         </div>
 
         {/* Create Blog Form */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-12 shadow-xl">
-          <h2 className="text-xl font-semibold mb-4 text-purple-400">✨ Create New Blog Post</h2>
-          
+          <h2 className="text-xl font-semibold mb-4 text-purple-400">âœ¨ Create New Blog Post</h2>
+
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -211,7 +280,7 @@ export default function AdminBlogsPage() {
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-slate-100 focus:outline-none focus:border-purple-500 text-sm"
                   />
                   <label className="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center transition shrink-0">
-                    {uploadingImage ? 'Uploading...' : '📁 Upload'}
+                    {uploadingImage ? 'Uploading...' : 'ðŸ“ Upload'}
                     <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                   </label>
                 </div>
@@ -268,7 +337,7 @@ export default function AdminBlogsPage() {
                 disabled={submitting}
                 className="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-purple-900/30 transition disabled:opacity-50"
               >
-                {submitting ? 'Publishing...' : 'Publish Blog Post 🚀'}
+                {submitting ? 'Publishing...' : 'Publish Blog Post ðŸš€'}
               </button>
             </div>
           </form>
@@ -276,13 +345,13 @@ export default function AdminBlogsPage() {
 
         {/* Existing Blogs List */}
         <div>
-          <h2 className="text-xl font-semibold mb-4">📚 Published Articles ({blogs.length})</h2>
-          
+          <h2 className="text-xl font-semibold mb-4">ðŸ“š Published Articles ({blogs.length})</h2>
+
           {loading ? (
             <p className="text-slate-400">Loading blogs...</p>
           ) : blogs.length === 0 ? (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
-              No blog posts found yet. Create your first post above! ✍️
+              No blog posts found yet. Create your first post above! âœï¸
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -299,7 +368,7 @@ export default function AdminBlogsPage() {
                         {blog.published ? 'Live' : 'Draft'}
                       </span>
                       <span className="text-slate-500 text-xs">
-                        {blog.createdAt?.toDate ? new Date(blog.createdAt.toDate()).toLocaleDateString() : 'Just now'}
+                        {formatBlogDate(blog.createdAt)}
                       </span>
                     </div>
                     <h3 className="text-lg font-bold text-slate-100 mb-2">{blog.title}</h3>
@@ -318,7 +387,7 @@ export default function AdminBlogsPage() {
                       onClick={() => handleDelete(blog.id)}
                       className="text-red-400 hover:text-red-300 text-sm font-medium p-2 transition"
                     >
-                      🗑️ Delete
+                      ðŸ—‘ï¸ Delete
                     </button>
                   </div>
                 </div>

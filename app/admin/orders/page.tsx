@@ -1,598 +1,619 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { db } from '@/app/lib/firebase';
-import { collection, onSnapshot, query, orderBy, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ShoppingBag, Loader2, Clock, User, CreditCard } from "lucide-react";
 
-interface Order {
+type OrderPayment = {
+  status?: unknown;
+  method?: unknown;
+  trxId?: string | number | null;
+  [key: string]: unknown;
+};
+
+type AdminOrder = {
   id: string;
-  client?: {
-    fullName?: string;
-    email?: string;
-    company?: string;
-    country?: string;
-  };
-  customerName?: string;
-  email?: string;
-  serviceTitle?: string;
-  service?: string;
-  status?: string;
-  totalAmount?: number;
-  total?: number;
-  payment?: {
-    method?: string;
-    status?: string;
-    trxId?: string;
-  };
-  projectDetails?: {
-    title?: string;
-    description?: string;
-  };
-  notes?: string;
-  createdAt?: any;
-  [key: string]: any;
+  orderId?: string | number | null;
+  status?: unknown;
+  paymentStatus?: unknown;
+  payment?: OrderPayment | null;
+  client?: unknown;
+  clientName?: unknown;
+  clientEmail?: unknown;
+  name?: unknown;
+  fullName?: unknown;
+  customerName?: unknown;
+  email?: unknown;
+  contact?: unknown;
+  createdAt?: unknown;
+  totalAmount?: unknown;
+  total?: unknown;
+  amount?: unknown;
+  price?: unknown;
+  currency?: unknown;
+  serviceTitle?: unknown;
+  service?: unknown;
+  serviceId?: unknown;
+  projectDetails?: unknown;
+  packageSelected?: string | number | null;
+  [key: string]: unknown;
+};
+
+type AdminCollection = {
+  collection?: string;
+  records?: unknown[];
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export default function AdminOrdersPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
+function isAdminOrder(value: unknown): value is AdminOrder {
+  return isRecord(value) && typeof value.id === "string";
+}
+
+function firstText(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  }
+  return "";
+}
+
+function normalizeStatus(value: unknown): string {
+  return String(value || "").toLowerCase().replace(/_/g, " ").trim();
+}
+
+function getOrderStatus(order: AdminOrder): string {
+  return normalizeStatus(order.status || "pending");
+}
+
+function getOrderTimestamp(value: unknown): number {
+  if (isRecord(value) && typeof value.seconds === "number") {
+    return value.seconds * 1000;
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    const timestamp = new Date(value).getTime();
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  }
+
+  return 0;
+}
+
+export default function AdminOrders() {
+  const [filter, setFilter] = useState("All Orders");
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
-  
-  // Modals State
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
-
-  // AI Assistant State
-  const [aiLoadingId, setAiLoadingId] = useState<string | null>(null);
-  const [aiOutput, setAiOutput] = useState<{ [key: string]: { type: string; text: string } }>({});
-
-  // Filters
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
-    const sessionAuth = sessionStorage.getItem('admin_auth') === 'true';
-    setIsAuthenticated(sessionAuth);
-    setLoading(false);
+    let active = true;
+
+    async function fetchOrders() {
+      try {
+        const response = await fetch("/api/admin/data", {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            response.status === 401
+              ? "Admin session expired. Please log in again."
+              : "Could not load orders."
+          );
+        }
+
+        const result: unknown = await response.json();
+        const collections =
+          isRecord(result) && Array.isArray(result.collections)
+            ? result.collections
+            : [];
+
+        const collection = collections.find(
+          (item): item is AdminCollection =>
+            isRecord(item) && item.collection === "orders"
+        );
+
+        const records: AdminOrder[] = (
+          Array.isArray(collection?.records)
+            ? collection.records.filter(isAdminOrder)
+            : []
+        ).sort(
+          (a, b) =>
+            getOrderTimestamp(b.createdAt) - getOrderTimestamp(a.createdAt)
+        );
+
+        if (active) {
+          setOrders(records);
+          setError("");
+        }
+      } catch (err: unknown) {
+        console.error("Orders fetch error:", err);
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not load orders.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    fetchOrders();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    try {
-      const ordersRef = collection(db, 'orders');
-      const q = query(ordersRef, orderBy('createdAt', 'desc'));
-
-      const unsubscribeSnapshot = onSnapshot(
-        q,
-        (snapshot) => {
-          const fetchedOrders = snapshot.docs.map((docSnap) => ({
-            id: docSnap.id,
-            ...docSnap.data(),
-          })) as Order[];
-          setOrders(fetchedOrders);
-        },
-        (error) => {
-          console.error("Error listening to orders:", error);
-        }
-      );
-
-      return () => unsubscribeSnapshot();
-    } catch (error) {
-      console.error("Firestore setup error:", error);
-    }
-  }, [isAuthenticated]);
-
-  const handleStatusChange = async (id: string, newStatus: string) => {
-    setUpdatingId(id);
-    try {
-      const orderRef = doc(db, 'orders', id);
-      await updateDoc(orderRef, { status: newStatus });
-    } catch (error) {
-      console.error('Error updating order status:', error);
-      alert('Failed to update status.');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  const handlePaymentVerification = async (order: Order, verifyStatus: 'verified' | 'rejected') => {
+  const updateOrder = async (
+    order: AdminOrder,
+    updates: { status?: string; paymentStatus?: string }
+  ) => {
     setUpdatingId(order.id);
+    setActionError("");
+
     try {
-      const orderRef = doc(db, 'orders', order.id);
-      await updateDoc(orderRef, {
-        'payment.status': verifyStatus,
-        status: verifyStatus === 'verified' ? 'In Progress' : 'Pending',
+      const response = await fetch("/api/admin/data", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          collection: "orders",
+          id: order.id,
+          ...updates,
+        }),
       });
 
-      if (verifyStatus === 'verified') {
-        const clientEmail = order.client?.email || order.email;
-        const clientName = order.client?.fullName || order.customerName || 'Client';
-        const serviceTitle = order.serviceTitle || order.service || 'Web Development Service';
-        const totalAmount = order.totalAmount ?? order.total ?? 0;
+      const result: unknown = await response.json();
+      const errorMessage = isRecord(result) ? firstText(result.error) : "";
 
-        if (clientEmail) {
-          try {
-            await fetch('/api/send-email', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                clientEmail,
-                clientName,
-                serviceTitle,
-                totalAmount,
-                orderId: order.id,
-              }),
-            });
-          } catch (emailErr) {
-            console.error('Failed to send confirmation email:', emailErr);
-          }
-        }
+      if (!response.ok) {
+        throw new Error(errorMessage || "Could not update order.");
       }
 
-      setSelectedOrder(null);
-    } catch (error) {
-      console.error('Error updating payment status:', error);
-      alert('Failed to update payment status.');
+      setOrders((current) =>
+        current.map((item) => {
+          if (item.id !== order.id) return item;
+
+          return {
+            ...item,
+            ...(updates.status ? { status: updates.status } : {}),
+            ...(updates.paymentStatus
+              ? {
+                  payment: {
+                    ...(item.payment || {}),
+                    status: updates.paymentStatus,
+                  },
+                }
+              : {}),
+          };
+        })
+      );
+    } catch (err: unknown) {
+      console.error("Order update error:", err);
+      setActionError(err instanceof Error ? err.message : "Could not update order.");
     } finally {
       setUpdatingId(null);
     }
   };
+  const getPaymentStatus = (order: AdminOrder): string =>
+    normalizeStatus(order.payment?.status || "not specified");
 
-  const handleDeleteOrder = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this order?')) return;
-    setUpdatingId(id);
-    try {
-      await deleteDoc(doc(db, 'orders', id));
-    } catch (error) {
-      console.error('Error deleting order:', error);
-      alert('Failed to delete order.');
-    } finally {
-      setUpdatingId(null);
-    }
+  const getClientName = (order: AdminOrder): string => {
+    const client = isRecord(order.client) ? order.client : null;
+
+    return (
+      firstText(
+        client?.fullName,
+        client?.name,
+        client?.email,
+        order.clientName,
+        order.name,
+        order.fullName,
+        order.customerName,
+        typeof order.client === "string" ? order.client : "",
+        order.clientEmail,
+        order.email
+      ) || "Unnamed Client"
+    );
   };
 
-  const handleAIAssistant = async (order: Order, action: 'summarize' | 'reply') => {
-    setAiLoadingId(order.id);
-    try {
-      const clientName = order.client?.fullName || order.customerName || 'Client';
-      const serviceTitle = order.serviceTitle || order.service || 'Web Development';
-      const projectDetails = order.projectDetails?.description || order.notes || 'No project details provided.';
+  const getClientEmail = (order: AdminOrder): string => {
+    const client = isRecord(order.client) ? order.client : null;
 
-      const res = await fetch('/api/ai-assistant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, clientName, serviceTitle, projectDetails }),
-      });
+    return firstText(
+      client?.email,
+      order.clientEmail,
+      order.email,
+      order.contact
+    );
+  };
 
-      const data = await res.json();
-      if (data.success) {
-        setAiOutput((prev) => ({
-          ...prev,
-          [order.id]: { type: action === 'summarize' ? 'Scope Summary' : 'AI Reply Draft', text: data.result },
-        }));
-      } else {
-        alert(data.error || 'AI generation failed');
+  const getOrderAmount = (order: AdminOrder): number => {
+    const raw =
+      order.totalAmount ?? order.total ?? order.amount ?? order.price;
+    const amount = Number(raw);
+
+    return Number.isFinite(amount) ? amount : 0;
+  };
+
+  const getCurrency = (order: AdminOrder): string =>
+    (firstText(order.currency, "USD") || "USD").toUpperCase();
+
+  const formatAmount = (amount: number, currency: string) =>
+    `${currency} ${amount.toLocaleString(undefined, {
+      maximumFractionDigits: 2,
+    })}`;
+
+  const getDateLabel = (value: unknown): string => {
+    if (!value) return "Date not available";
+
+    const date =
+      isRecord(value) && typeof value.seconds === "number"
+        ? new Date(value.seconds * 1000)
+        : typeof value === "string" || typeof value === "number"
+          ? new Date(value)
+          : new Date(Number.NaN);
+
+    return Number.isNaN(date.getTime())
+      ? "Date not available"
+      : date.toLocaleString();
+  };
+
+  const getService = (order: AdminOrder): string => {
+    const service = order.serviceTitle || order.service || order.serviceId;
+
+    if (isRecord(service)) {
+      return (
+        firstText(service.title, service.name) || "Service not specified"
+      );
+    }
+
+    return firstText(service) || "Service not specified";
+  };
+
+  const getProjectDetails = (order: AdminOrder): string => {
+    const details = order.projectDetails;
+
+    if (typeof details === "string") return details;
+
+    if (isRecord(details)) {
+      return firstText(details.title, details.description);
+    }
+
+    return "";
+  };
+
+  const filteredOrders = useMemo(() => {
+    if (filter === "All Orders") return orders;
+
+    return orders.filter((order) => {
+      const status = getOrderStatus(order);
+
+      if (filter === "Pending") return status === "pending";
+      if (filter === "In Progress") {
+        return status === "in progress" || status === "in review";
       }
-    } catch (error) {
-      console.error('AI assistant request error:', error);
-      alert('Failed to connect with AI assistant.');
-    } finally {
-      setAiLoadingId(null);
+      if (filter === "Completed") return status === "completed";
+      if (filter === "Cancelled") return status === "cancelled";
+
+      return true;
+    });
+  }, [orders, filter]);
+
+  const pendingPayments = orders.filter(
+    (order) => getPaymentStatus(order) === "pending verification"
+  ).length;
+
+  const completedOrders = orders.filter(
+    (order) => getOrderStatus(order) === "completed"
+  ).length;
+
+  const currencyTotals = orders.reduce(
+    (totals, order) => {
+      const currency = getCurrency(order);
+      totals[currency] = (totals[currency] || 0) + getOrderAmount(order);
+      return totals;
+    },
+    {} as Record<string, number>
+  );
+
+  const getStatusStyle = (status: string) => {
+    if (status === "completed") {
+      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
     }
+    if (status === "cancelled") {
+      return "bg-red-500/10 text-red-400 border-red-500/20";
+    }
+    if (status === "in progress" || status === "in review") {
+      return "bg-blue-500/10 text-blue-400 border-blue-500/20";
+    }
+    return "bg-amber-500/10 text-amber-400 border-amber-500/20";
   };
 
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    const date = timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(date);
+  const getPaymentStyle = (status: string) => {
+    if (status === "verified") {
+      return "text-emerald-400";
+    }
+    if (status === "failed") {
+      return "text-red-400";
+    }
+    return "text-amber-400";
   };
-
-  const getStatusStyle = (status: string = 'pending') => {
-    const s = status.toLowerCase();
-    if (s === 'completed') return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
-    if (s === 'in progress' || s === 'in_progress') return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
-    if (s === 'cancelled') return 'bg-red-500/15 text-red-400 border-red-500/30';
-    return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
-        <p className="text-emerald-400 animate-pulse font-medium">Loading orders dashboard...</p>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center p-4">
-        <div className="bg-gray-800 p-8 rounded-2xl border border-gray-700 shadow-xl max-w-md text-center">
-          <h1 className="text-2xl font-bold mb-2 text-red-400">Access Restricted</h1>
-          <p className="text-gray-400 mb-6 text-sm">Please log in through the primary admin panel first.</p>
-          <Link
-            href="/admin"
-            className="inline-block bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-6 py-3 rounded-xl transition-colors"
-          >
-            Go to Admin Login
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const filteredOrders = orders.filter((order) => {
-    const name = order.client?.fullName || order.customerName || '';
-    const email = order.client?.email || order.email || '';
-    const service = order.serviceTitle || order.service || '';
-
-    const matchesSearch =
-      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      service.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const orderStatus = (order.status || 'pending').toLowerCase();
-    const matchesStatus = statusFilter === 'all' || orderStatus === statusFilter.toLowerCase();
-    return matchesSearch && matchesStatus;
-  });
-
-  const totalRevenue = orders.reduce((acc, curr) => acc + (curr.totalAmount ?? curr.total ?? 0), 0);
-  const pendingCount = orders.filter((o) => {
-    const s = (o.status || 'pending').toLowerCase();
-    return s === 'pending' || s === 'pending_verification';
-  }).length;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8 relative">
-      <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-800 pb-6 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">📦 Client Orders & AI Assistant</h1>
-            <p className="text-gray-400 text-sm mt-1">Manage orders, verify payments, generate AI insights, and send replies.</p>
-          </div>
-          <Link
-            href="/admin"
-            className="bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors"
-          >
-            ← Back to Dashboard
-          </Link>
+    <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12 text-xs">
+      <div className="max-w-4xl mx-auto space-y-8">
+
+        <Link
+          href="/admin"
+          className="text-slate-400 hover:text-white flex items-center gap-1 bg-slate-900 w-fit px-3 py-1.5 rounded-full border border-slate-800"
+        >
+          <ArrowLeft size={14} /> Back to Dashboard
+        </Link>
+
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <ShoppingBag className="text-blue-400" /> Client Orders & AI Assistant
+          </h1>
+          <p className="text-slate-400">
+            Manage orders, verify payments, generate AI insights, and send replies.
+          </p>
         </div>
 
-        {/* Metrics Grid */}
+        {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/60">
-            <span className="text-xs text-gray-400 font-medium">Total Orders</span>
-            <p className="text-2xl font-bold text-white mt-1">{orders.length}</p>
-          </div>
-          <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/60">
-            <span className="text-xs text-amber-400 font-medium">Pending Review</span>
-            <p className="text-2xl font-bold text-amber-400 mt-1">{pendingCount}</p>
-          </div>
-          <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/60">
-            <span className="text-xs text-emerald-400 font-medium">Completed</span>
-            <p className="text-2xl font-bold text-emerald-400 mt-1">
-              {orders.filter((o) => (o.status || '').toLowerCase() === 'completed').length}
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <span className="text-slate-400">Total Orders</span>
+            <p className="text-2xl font-extrabold text-white">
+              {loading ? "—" : orders.length}
             </p>
           </div>
-          <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/60">
-            <span className="text-xs text-gray-400 font-medium">Total Pipeline Value</span>
-            <p className="text-2xl font-bold text-emerald-400 mt-1">${totalRevenue.toLocaleString()}</p>
+
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <span className="text-slate-400">Pending Review</span>
+            <p className="text-2xl font-extrabold text-amber-400">
+              {loading ? "—" : pendingPayments}
+            </p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1">
+            <span className="text-slate-400">Completed</span>
+            <p className="text-2xl font-extrabold text-emerald-400">
+              {loading ? "—" : completedOrders}
+            </p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <span className="text-slate-400">Total Pipeline Value</span>
+            {loading ? (
+              <p className="text-2xl font-extrabold text-blue-400">—</p>
+            ) : Object.keys(currencyTotals).length === 0 ? (
+              <p className="text-2xl font-extrabold text-blue-400">0</p>
+            ) : (
+              <div className="space-y-1">
+                {Object.entries(currencyTotals).map(([currency, amount]) => (
+                  <p
+                    key={currency}
+                    className="text-sm font-extrabold text-blue-400"
+                  >
+                    {formatAmount(Number(amount), currency)}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Filters Bar */}
-        <div className="bg-gray-800/80 p-4 rounded-2xl border border-gray-700 flex flex-col sm:flex-row gap-4 justify-between items-center">
-          <input
-            type="text"
-            placeholder="Search by client, email, or service..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full sm:w-80 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 placeholder-gray-500"
-          />
-
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <span className="text-xs text-gray-400 uppercase font-semibold whitespace-nowrap">Filter:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 w-full sm:w-auto cursor-pointer"
-            >
-              <option value="all">All Orders</option>
-              <option value="pending">Pending</option>
-              <option value="in progress">In Progress</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
+        {/* Filters and Orders */}
+        <div className="space-y-4">
+          {actionError && (
+            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+              {actionError}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {["All Orders", "Pending", "In Progress", "Completed", "Cancelled"].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setFilter(tab)}
+                className={`px-4 py-2 rounded-xl font-bold transition-all ${
+                  filter === tab
+                    ? "bg-blue-600 text-white"
+                    : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
           </div>
-        </div>
 
-        {/* Orders List */}
-        {filteredOrders.length === 0 ? (
-          <div className="text-center bg-gray-800/40 p-12 rounded-2xl border border-gray-800">
-            <p className="text-gray-400 text-base">No orders matched your active criteria.</p>
-          </div>
-        ) : (
-          <div className="grid gap-4">
-            {filteredOrders.map((order) => {
-              const clientName = order.client?.fullName || order.customerName || 'Unnamed Client';
-              const clientEmail = order.client?.email || order.email || '';
-              const serviceName = order.serviceTitle || order.service || 'Custom Development Request';
-              const orderTotal = order.totalAmount ?? order.total ?? 0;
-              const projectDesc = order.projectDetails?.description || order.notes;
-              const payStatus = order.payment?.status || 'pending_verification';
-              const currentAi = aiOutput[order.id];
+          {loading ? (
+            <div className="p-10 rounded-3xl bg-slate-900/80 border border-slate-800 flex items-center justify-center gap-3 text-slate-400">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Loading orders from Firestore...
+            </div>
+          ) : error ? (
+            <div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400">
+              {error}
+            </div>
+          ) : filteredOrders.length === 0 ? (
+            <div className="p-8 rounded-3xl bg-slate-900/80 border border-slate-800 text-center text-slate-400">
+              <ShoppingBag className="w-9 h-9 mx-auto mb-3 text-slate-600" />
+              <p className="font-bold text-white">
+                {orders.length === 0 ? "No Orders Found" : "No Matching Orders"}
+              </p>
+              <p className="mt-2">
+                {orders.length === 0
+                  ? "Orders will appear here when clients submit them."
+                  : "No orders match your active filter."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredOrders.map((order) => {
+                const status = getOrderStatus(order);
+                const paymentStatus = getPaymentStatus(order);
+                const currency = getCurrency(order);
+                const amount = getOrderAmount(order);
+                const email = getClientEmail(order);
+                const projectDetails = getProjectDetails(order);
 
-              return (
-                <div
-                  key={order.id}
-                  className={`bg-gray-800 p-6 rounded-2xl border transition-all ${
-                    updatingId === order.id ? 'opacity-50 pointer-events-none border-gray-600' : 'border-gray-700 shadow-lg'
-                  }`}
-                >
-                  <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <h2 className="text-xl font-bold text-white">{clientName}</h2>
-                        
-                        <select
-                          value={order.status || 'pending'}
-                          onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                          className={`text-xs px-3 py-1 rounded-lg font-semibold border cursor-pointer focus:outline-none transition-colors ${getStatusStyle(order.status)}`}
-                        >
-                          <option value="pending" className="bg-gray-900 text-amber-400">🟡 Pending</option>
-                          <option value="in progress" className="bg-gray-900 text-blue-400">🔵 In Progress</option>
-                          <option value="completed" className="bg-gray-900 text-emerald-400">🟢 Completed</option>
-                          <option value="cancelled" className="bg-gray-900 text-red-400">🔴 Cancelled</option>
-                        </select>
+                return (
+                  <article
+                    key={order.id}
+                    className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                      <div className="space-y-2">
+                        <h3 className="text-base font-bold text-white flex items-center gap-2">
+                          <User className="w-4 h-4 text-blue-400" />
+                          {getClientName(order)}
+                        </h3>
 
-                        <span className={`text-xs px-2.5 py-1 rounded-md font-medium border ${
-                          payStatus === 'verified' 
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                            : payStatus === 'rejected'
-                            ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                        }`}>
-                          Payment: {payStatus.toUpperCase()}
+                        {email && (
+                          <p className="text-slate-400 break-all">{email}</p>
+                        )}
+
+                        <p className="text-slate-400 flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {getDateLabel(order.createdAt)}
+                        </p>
+                      </div>
+
+                      {actionError && (
+            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+              {actionError}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+                        <span className={`px-2.5 py-1 rounded-full border capitalize ${getStatusStyle(status)}`}>
+                          {status}
+                        </span>
+                        <span className={`px-2.5 py-1 rounded-full border border-slate-700 bg-slate-950 capitalize ${getPaymentStyle(paymentStatus)}`}>
+                          Payment: {paymentStatus}
                         </span>
                       </div>
-
-                      <p className="text-sm text-emerald-400 font-medium">{serviceName}</p>
-                      {order.client?.company && (
-                        <p className="text-xs text-gray-400">Company: {order.client.company}</p>
-                      )}
-                      <p className="text-xs text-gray-500">Submitted: {formatDate(order.createdAt)}</p>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-lg font-bold text-emerald-400 bg-gray-900/80 px-4 py-1.5 rounded-xl border border-gray-700">
-                        ${orderTotal}
-                      </span>
-                      
-                      <button
-                        onClick={() => setInvoiceOrder(order)}
-                        className="bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border border-gray-600"
-                        title="View / Download Invoice"
-                      >
-                        📄 Invoice
-                      </button>
-
-                      <button
-                        onClick={() => setSelectedOrder(order)}
-                        className="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer shadow-md"
-                      >
-                        Verify 💳
-                      </button>
-
-                      <button
-                        onClick={() => handleDeleteOrder(order.id)}
-                        title="Delete order"
-                        className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 p-2 rounded-xl text-sm transition-colors cursor-pointer"
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Details Box */}
-                  <div className="bg-gray-900/70 p-4 rounded-xl border border-gray-800 text-sm space-y-3">
-                    <p className="text-gray-300">
-                      <span className="text-gray-500 font-medium">Contact:</span>{' '}
-                      {clientEmail ? (
-                        <a href={`mailto:${clientEmail}`} className="text-blue-400 hover:underline">
-                          {clientEmail}
-                        </a>
-                      ) : (
-                        'N/A'
-                      )}
-                    </p>
-                    {projectDesc && (
-                      <p className="text-gray-300">
-                        <span className="text-gray-500 font-medium">Project Details:</span> {projectDesc}
-                      </p>
-                    )}
-
-                    {/* AI Action Buttons */}
-                    <div className="pt-2 border-t border-gray-800 flex flex-wrap items-center gap-3">
-                      <span className="text-xs text-purple-400 font-bold flex items-center gap-1">✨ Groq AI Assistant:</span>
-                      
-                      <button
-                        onClick={() => handleAIAssistant(order, 'summarize')}
-                        disabled={aiLoadingId === order.id}
-                        className="bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {aiLoadingId === order.id ? 'Thinking...' : '⚡ Generate Scope Summary'}
-                      </button>
-
-                      <button
-                        onClick={() => handleAIAssistant(order, 'reply')}
-                        disabled={aiLoadingId === order.id}
-                        className="bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {aiLoadingId === order.id ? 'Thinking...' : '💬 Draft AI Reply'}
-                      </button>
-                    </div>
-
-                    {/* AI Output Display Box */}
-                    {currentAi && (
-                      <div className="bg-purple-950/30 border border-purple-500/30 p-3 rounded-xl mt-3 space-y-1">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-purple-300 uppercase tracking-wide">🤖 {currentAi.type}</span>
-                          <button
-                            onClick={() => setAiOutput((prev) => { const copy = {...prev}; delete copy[order.id]; return copy; })}
-                            className="text-xs text-gray-500 hover:text-gray-300"
-                          >
-                            ✕ Clear
-                          </button>
-                        </div>
-                        <p className="text-gray-200 text-xs whitespace-pre-line leading-relaxed pt-1">{currentAi.text}</p>
+                    <div className="grid sm:grid-cols-2 gap-3 border-t border-slate-800 pt-4">
+                      <div>
+                        <p className="text-slate-500 mb-1">Service</p>
+                        <p className="text-slate-200 font-semibold">{getService(order)}</p>
                       </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
 
+                      <div>
+                        <p className="text-slate-500 mb-1">Order Amount</p>
+                        <p className="text-lg font-extrabold text-emerald-400">
+                          {formatAmount(Number(amount), currency)}
+                        </p>
+                      </div>
+
+                      {order.packageSelected && (
+                        <div>
+                          <p className="text-slate-500 mb-1">Package</p>
+                          <p className="text-slate-200">{order.packageSelected}</p>
+                        </div>
+                      )}
+
+                      {Boolean(order.payment?.method) && (
+                        <div>
+                          <p className="text-slate-500 mb-1 flex items-center gap-1">
+                            <CreditCard className="w-3 h-3" /> Payment Method
+                          </p>
+                          <p className="text-slate-200 capitalize">
+                            {String(order.payment?.method).replace(/_/g, " ")}
+                          </p>
+                        </div>
+                      )}
+
+                      {order.payment?.trxId && (
+                        <div>
+                          <p className="text-slate-500 mb-1">Transaction ID</p>
+                          <p className="text-slate-200 break-all">{order.payment.trxId}</p>
+                        </div>
+                      )}
+
+                      {projectDetails && (
+                        <div className="sm:col-span-2">
+                          <p className="text-slate-500 mb-1">Project Details</p>
+                          <p className="text-slate-300 whitespace-pre-wrap">{projectDetails}</p>
+                        </div>
+                      )}
+
+                      {(order.orderId || order.id) && (
+                        <div className="sm:col-span-2">
+                          <p className="text-slate-500 mb-1">Order Reference</p>
+                          <p className="text-slate-400 break-all">
+                            {order.orderId || order.id}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3 border-t border-slate-800 pt-4">
+                      <div className="space-y-2">
+                        <label className="text-slate-400 block">Update Order Status</label>
+                        <select
+                          value={
+                            ["pending", "in progress", "in review", "completed", "cancelled"].includes(status)
+                              ? status
+                              : "pending"
+                          }
+                          disabled={updatingId === order.id}
+                          onChange={(event) =>
+                            updateOrder(order, { status: event.target.value })
+                          }
+                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 disabled:opacity-50"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="In Review">In Review</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-slate-400 block">Update Payment Status</label>
+                        <select
+                          value={
+                            ["pending verification", "verified", "failed"].includes(paymentStatus)
+                              ? paymentStatus.replace(/ /g, "_")
+                              : "pending_verification"
+                          }
+                          disabled={updatingId === order.id}
+                          onChange={(event) =>
+                            updateOrder(order, { paymentStatus: event.target.value })
+                          }
+                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 disabled:opacity-50"
+                        >
+                          <option value="pending_verification">Pending Verification</option>
+                          <option value="verified">Verified</option>
+                          <option value="failed">Failed</option>
+                        </select>
+                      </div>
+
+                      {updatingId === order.id && (
+                        <p className="sm:col-span-2 text-blue-400 flex items-center gap-2">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Saving order update...
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Payment Verification Modal */}
-      {selectedOrder && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-6">
-            <div className="flex justify-between items-center border-b border-gray-700 pb-4">
-              <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                💳 Payment Verification & Email Alert
-              </h3>
-              <button
-                onClick={() => setSelectedOrder(null)}
-                className="text-gray-400 hover:text-white text-lg font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4 text-sm">
-              <div className="bg-gray-900/60 p-4 rounded-xl border border-gray-700/60 space-y-2">
-                <p><span className="text-gray-400">Client Name:</span> <strong className="text-white">{selectedOrder.client?.fullName || selectedOrder.customerName}</strong></p>
-                <p><span className="text-gray-400">Service:</span> <strong className="text-emerald-400">{selectedOrder.serviceTitle || selectedOrder.service}</strong></p>
-                <p><span className="text-gray-400">Total Amount:</span> <strong className="text-emerald-400">${selectedOrder.totalAmount ?? selectedOrder.total}</strong></p>
-              </div>
-
-              <div className="bg-gray-900 p-4 rounded-xl border border-gray-700 space-y-2">
-                <p><span className="text-gray-400">Payment Method:</span> <strong className="uppercase text-blue-400">{selectedOrder.payment?.method || 'Bank / Online'}</strong></p>
-                <p><span className="text-gray-400">Transaction ID (TRX ID):</span> <code className="bg-gray-800 px-2 py-1 rounded text-amber-300 font-mono text-xs">{selectedOrder.payment?.trxId || 'No TRX ID provided'}</code></p>
-                <p className="text-xs text-gray-400 pt-2">ℹ️ Verifying this payment will automatically email the client using Resend.</p>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-2">
-              <button
-                onClick={() => handlePaymentVerification(selectedOrder, 'verified')}
-                disabled={updatingId === selectedOrder.id}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 text-white font-semibold py-3 rounded-xl transition-colors cursor-pointer text-sm shadow-lg shadow-emerald-600/20"
-              >
-                ✓ Verify & Email Client
-              </button>
-              <button
-                onClick={() => handlePaymentVerification(selectedOrder, 'rejected')}
-                disabled={updatingId === selectedOrder.id}
-                className="flex-1 bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 font-semibold py-3 rounded-xl transition-colors cursor-pointer text-sm"
-              >
-                ✕ Reject Request
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Invoice Modal */}
-      {invoiceOrder && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white text-gray-900 rounded-2xl max-w-xl w-full p-8 shadow-2xl space-y-6 relative">
-            <button
-              onClick={() => setInvoiceOrder(null)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-gray-900 text-lg font-bold cursor-pointer"
-            >
-              ✕
-            </button>
-
-            <div className="border-b pb-4 flex justify-between items-start">
-              <div>
-                <h2 className="text-2xl font-black text-gray-900">INVOICE</h2>
-                <p className="text-xs text-gray-500">Order ID: {invoiceOrder.id}</p>
-              </div>
-              <div className="text-right">
-                <p className="font-bold text-emerald-600">Mohsin Shahzad</p>
-                <p className="text-xs text-gray-500">Full Stack Developer</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <p className="text-xs text-gray-500 uppercase font-semibold">Billed To:</p>
-                <p className="font-bold text-gray-800 mt-1">{invoiceOrder.client?.fullName || invoiceOrder.customerName}</p>
-                <p className="text-gray-600 text-xs">{invoiceOrder.client?.company || 'Independent Client'}</p>
-                <p className="text-gray-600 text-xs">{invoiceOrder.client?.email || invoiceOrder.email}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-gray-500 uppercase font-semibold">Date:</p>
-                <p className="text-gray-800 text-sm mt-1">{formatDate(invoiceOrder.createdAt)}</p>
-                <p className="text-xs text-emerald-600 font-bold mt-2">Status: PAID & VERIFIED</p>
-              </div>
-            </div>
-
-            <table className="w-full text-left text-sm mt-4 border-collapse">
-              <thead>
-                <tr className="border-b bg-gray-50 text-gray-600">
-                  <th className="p-3">Description</th>
-                  <th className="p-3 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b">
-                  <td className="p-3 font-medium text-gray-800">{invoiceOrder.serviceTitle || invoiceOrder.service}</td>
-                  <td className="p-3 text-right font-bold text-gray-900">${invoiceOrder.totalAmount ?? invoiceOrder.total}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <div className="flex justify-between items-center pt-2">
-              <p className="text-xs text-gray-500">Thank you for your business!</p>
-              <div className="text-right">
-                <span className="text-xs text-gray-500">Total: </span>
-                <span className="text-xl font-bold text-emerald-600">${invoiceOrder.totalAmount ?? invoiceOrder.total}</span>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-4 border-t">
-              <button
-                onClick={() => window.print()}
-                className="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
-              >
-                Print / Save as PDF 🖨️
-              </button>
-              <button
-                onClick={() => setInvoiceOrder(null)}
-                className="px-6 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
+    </main>
   );
 }
+
+

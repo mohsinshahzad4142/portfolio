@@ -5,13 +5,13 @@ import { portfolioData } from "../../data";
 
 export default function Contact() {
   const { personal } = portfolioData;
-  // 🛡️ Honeypot اسٹیٹ کو شامل کیا گیا ہے
+  // Ã°Å¸â€ºÂ¡Ã¯Â¸Â Honeypot Ã˜Â§Ã˜Â³Ã™Â¹Ã›Å’Ã™Â¹
   const [formData, setFormData] = useState({ name: "", email: "", message: "", honeypot: "" });
   const [status, setStatus] = useState<{ type: "success" | "error" | null; msg: string }>({ type: null, msg: "" });
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const email = "mohsinshahzad4142@gmail.com"; // ⚠️ اپنا اصلی ای میل یہاں لکھیں
+  const email = "mohsinshahzad4142@gmail.com";
 
   const copyEmailToClipboard = () => {
     navigator.clipboard.writeText(email);
@@ -21,10 +21,18 @@ export default function Contact() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Honeypot spam protection
+    if (formData.honeypot) {
+      setStatus({ type: "success", msg: "Message sent successfully!" });
+      return;
+    }
+
     setLoading(true);
     setStatus({ type: null, msg: "" });
 
     try {
+      // Submit through the secure server-side API
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -33,35 +41,44 @@ export default function Contact() {
 
       const data = await res.json();
 
-      if (res.ok) {
-        setStatus({ type: "success", msg: data.message });
-        // 🛡️ فارم ری سیٹ کرتے وقت honeypot کو بھی خالی کریں
-        setFormData({ name: "", email: "", message: "", honeypot: "" });
-      } else {
-        setStatus({ type: "error", msg: data.error || "میسج نہیں بھیجا جا سکا۔" });
+      if (!res.ok || !data.success) {
+        setStatus({
+          type: "error",
+          msg: data.error || "Unable to send your message. Please try again.",
+        });
+        return;
       }
-    } catch {
-      setStatus({ type: "error", msg: "نیٹ ورک کا مسئلہ ہے۔ دوبارہ کوشش کریں۔" });
+
+      setStatus({
+        type: "success",
+        msg: data.message || "Message sent successfully! Thank you for reaching out.",
+      });
+
+      setFormData({ name: "", email: "", message: "", honeypot: "" });
+    } catch (error) {
+      console.error("Contact submission error:", error);
+
+      setStatus({
+        type: "error",
+        msg: "Network error. Please check your connection and try again.",
+      });
     } finally {
       setLoading(false);
     }
   };
-
   return (
     <section id="contact" className="py-20 px-4 max-w-5xl mx-auto">
       <div className="text-center mb-12">
         <h2 className="text-3xl md:text-4xl font-bold mb-4">Get In Touch</h2>
         <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full"></div>
         <p className="text-gray-500 dark:text-gray-400 mt-4 max-w-lg mx-auto">
-          Have a project in mind, want to collaborate, or prefer hiring via your favorite platform? Let's connect!
+          Have a project in mind, want to collaborate, or prefer hiring via your favorite platform? Let&apos;s connect!
         </p>
 
         {/* Book a Discovery Call Button */}
         <div className="mt-8">
           <a
-            href="https://calendly.com/your-calendly-link" // ⚠️ اپنا کیلنڈلی یا میٹنگ لنک یہاں درج کریں
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/book-call"
             className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg hover:shadow-blue-500/25 transition-all transform hover:-translate-y-0.5"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,7 +98,7 @@ export default function Contact() {
           className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-blue-500 transition-all cursor-pointer group flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">✉️</div>
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">Ã¢Å“â€°Ã¯Â¸Â</div>
             <div>
               <h4 className="font-semibold text-sm text-gray-900 dark:text-white">Email</h4>
               <p className="text-xs text-gray-500 truncate max-w-[140px]">{email}</p>
@@ -94,7 +111,7 @@ export default function Contact() {
 
         {/* 2. Upwork */}
         <a
-          href="https://www.upwork.com/freelancers/~YOUR_UPWORK_ID"
+          href="https://www.upwork.com/freelancers/~0171c1dda123ee65e4"
           target="_blank"
           rel="noopener noreferrer"
           className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-emerald-500 transition-all flex items-center justify-between group"
@@ -106,12 +123,12 @@ export default function Contact() {
               <p className="text-xs text-gray-500">Top-Rated Freelancer</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">→</span>
+          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">Ã¢â€ â€™</span>
         </a>
 
         {/* 3. Fiverr */}
         <a
-          href="https://www.fiverr.com/your_fiverr_username"
+          href="https://www.fiverr.com/s/9d2vwoA"
           target="_blank"
           rel="noopener noreferrer"
           className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-emerald-500 transition-all flex items-center justify-between group"
@@ -123,12 +140,12 @@ export default function Contact() {
               <p className="text-xs text-gray-500">Gigs & Services</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">→</span>
+          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">Ã¢â€ â€™</span>
         </a>
 
         {/* 4. PeoplePerHour */}
         <a
-          href="https://www.peopleperhour.com/freelancer/~YOUR_PPH_ID"
+          href="https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy"
           target="_blank"
           rel="noopener noreferrer"
           className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-orange-500 transition-all flex items-center justify-between group"
@@ -140,12 +157,12 @@ export default function Contact() {
               <p className="text-xs text-gray-500">Direct Offers</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">→</span>
+          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">Ã¢â€ â€™</span>
         </a>
 
         {/* 5. LinkedIn */}
         <a
-          href="https://www.linkedin.com/in/your_linkedin_username"
+          href="https://www.linkedin.com/in/muhammad-mohsin-shahzad-273bb01bb/"
           target="_blank"
           rel="noopener noreferrer"
           className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-sky-500 transition-all flex items-center justify-between group"
@@ -157,7 +174,7 @@ export default function Contact() {
               <p className="text-xs text-gray-500">Professional Network</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">→</span>
+          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">Ã¢â€ â€™</span>
         </a>
 
         {/* 6. GitHub */}
@@ -174,7 +191,7 @@ export default function Contact() {
               <p className="text-xs text-gray-500">Source Repositories</p>
             </div>
           </div>
-          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">→</span>
+          <span className="text-xs text-gray-400 group-hover:translate-x-1 transition-transform">Ã¢â€ â€™</span>
         </a>
 
       </div>
@@ -184,7 +201,7 @@ export default function Contact() {
         <h3 className="text-xl font-bold mb-6 text-gray-900 dark:text-white">Or Send a Direct Message</h3>
         <form onSubmit={handleSubmit} className="space-y-6 text-left">
           
-          {/* 🛡️ Honeypot Field (Anti-Spam) - Visually Hidden */}
+          {/* Ã°Å¸â€ºÂ¡Ã¯Â¸Â Honeypot Field (Anti-Spam) - Visually Hidden */}
           <div style={{ display: 'none' }}>
             <label htmlFor="honeypot">Do not fill this out if you are human</label>
             <input
@@ -236,7 +253,7 @@ export default function Contact() {
           </div>
 
           {status.msg && (
-            <div className={`p-4 rounded-xl text-sm ${status.type === "success" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+            <div className={`p-4 rounded-xl text-sm ${status.type === "success" ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
               {status.msg}
             </div>
           )}
@@ -252,7 +269,7 @@ export default function Contact() {
       </div>
 
       <footer className="mt-20 pt-8 border-t border-gray-200 dark:border-gray-800 text-center text-sm text-gray-400">
-        <p>© {new Date().getFullYear()} {personal.name}. All rights reserved.</p>
+        <p>Ã‚Â© {new Date().getFullYear()} {personal.name}. All rights reserved.</p>
       </footer>
     </section>
   );

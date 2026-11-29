@@ -1,211 +1,132 @@
-'use client';
-import { useState, useEffect } from 'react';
-import { db } from '../lib/firebase';
-import { collection, getDocs, query } from 'firebase/firestore';
+﻿"use client";
+import React, { useState } from "react";
+import { Briefcase, ExternalLink, Code, Sparkles } from "lucide-react";
 
-export default function ProjectsSection() {
-  const [projects, setProjects] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedProject, setSelectedProject] = useState<any>(null); // For Case Study Modal
+interface Project {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  tags: string[];
+  liveUrl?: string;
+  githubUrl?: string;
+}
 
-  useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const q = query(collection(db, 'projects'));
-        const querySnapshot = await getDocs(q);
-        const projectsList = querySnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
-        }));
-        setProjects(projectsList);
-      } catch (error) {
-        console.error('Error fetching projects:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchProjects();
-  }, []);
-
-  if (loading) {
-    return <div className="text-center py-20 text-gray-400">Loading projects...</div>;
+const fallbackProjects: Project[] = [
+  {
+    id: "1",
+    title: "Smart Clinic ERP",
+    category: "Full-Stack Web App / Healthcare SaaS",
+    description: "A high-performance, offline-capable Progressive Web Application (PWA) built for medical facilities to streamline patient onboarding, real-time token queues, clinical consultation notes, and automated revenue tracking.",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Supabase", "PostgreSQL", "PWA", "Vercel"],
+    liveUrl: "https://smart-clinic-erp.vercel.app/",
+    githubUrl: "https://github.com/mohsinshahzad"
+  },
+  {
+    id: "2",
+    title: "NexaCommerce",
+    category: "E-Commerce Web Application",
+    description: "A modern, feature-rich E-Commerce web application built with Next.js App Router, TypeScript, and Tailwind CSS featuring flash sales, cart management, and product comparisons.",
+    tags: ["Next.js", "TypeScript", "Tailwind CSS", "Stripe", "PostgreSQL"],
+    liveUrl: "https://github.com",
+    githubUrl: "https://github.com"
+  },
+  {
+    id: "3",
+    title: "AI Company OS",
+    category: "AI Automation / Enterprise SaaS",
+    description: "Enterprise Multi-Agent Orchestrator OS to manage autonomous AI agent swarms, real-time execution telemetry, visual workflow building, and human approval gates.",
+    tags: ["Python", "FastAPI", "Next.js", "Tailwind CSS", "OpenAI API"],
+    liveUrl: "https://github.com",
+    githubUrl: "https://github.com"
   }
+];
 
-  if (projects.length === 0) {
-    return (
-      <section id="projects" className="py-20 px-4 max-w-6xl mx-auto text-center">
-        <h2 className="text-3xl font-bold mb-4">Featured Projects</h2>
-        <p className="text-gray-400">No projects added yet. Open your <a href="/admin" className="text-emerald-400 underline">Admin Page</a> to add your first project!</p>
-      </section>
-    );
-  }
+export default function Projects() {
+  const [projects] = useState<Project[]>(fallbackProjects);
 
   return (
-    <section id="projects" className="py-20 px-4 max-w-6xl mx-auto w-full">
-      <div className="text-center mb-12">
-        <h2 className="text-3xl md:text-4xl font-bold mb-4">Featured Projects</h2>
-        <p className="text-gray-400">Real-world applications built to solve business problems.</p>
-      </div>
+    <section id="projects" className="py-20 md:py-28 bg-slate-950 border-t border-slate-900 relative overflow-hidden">
+      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {projects.map((project) => (
-          <div 
-            key={project.id} 
-            className="bg-gray-800 border border-gray-700 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
-          >
-            <div>
-              {/* Project Image & Status Badge */}
-              <div className="relative h-48 w-full bg-gray-900 overflow-hidden">
-                <div className="absolute top-3 right-3 z-10">
-                  {project.status === 'live' ? (
-                    <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-500/90 text-white text-xs font-semibold rounded-full shadow-md backdrop-blur-sm">
-                      <span className="h-2 w-2 rounded-full bg-white animate-pulse"></span>
-                      🟢 Live
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/90 text-white text-xs font-semibold rounded-full shadow-md backdrop-blur-sm">
-                      <span className="h-2 w-2 rounded-full bg-white"></span>
-                      🟡 In Development
-                    </span>
-                  )}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-12">
+        
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 font-semibold text-xs">
+            <Briefcase size={13} /> Featured Projects
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            Real-World SaaS & Web Apps
+          </h2>
+          <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
+            Production-ready applications built to solve complex business problems with high-performance code and secure backends.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {projects.map((project) => (
+            <div 
+              key={project.id}
+              className="bg-slate-900/90 border border-slate-800/80 rounded-3xl p-6 sm:p-7 hover:border-blue-500/50 transition-all flex flex-col justify-between space-y-6 shadow-2xl group relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-80" />
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Live Production
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                    {project.category}
+                  </span>
                 </div>
 
-                {project.image ? (
-                  <img 
-                    src={project.image} 
-                    alt={project.title} 
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500 text-sm">
-                    [ No Image Provided ]
-                  </div>
-                )}
-              </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-extrabold text-white group-hover:text-blue-400 transition-colors">
+                    {project.title}
+                  </h3>
+                  <p className="text-slate-300 text-xs sm:text-sm leading-relaxed line-clamp-3">
+                    {project.description}
+                  </p>
+                </div>
 
-              {/* Project Details */}
-              <div className="p-6">
-                <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-                  {project.category}
-                </span>
-                <h3 className="text-2xl font-bold mt-1 mb-2 text-white">
-                  {project.title}
-                </h3>
-                <p className="text-gray-300 text-sm leading-relaxed mb-4">
-                  {project.description}
-                </p>
-
-                {/* Tech Stack Tags */}
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {project.tags && project.tags.map((tag: string, index: number) => (
-                    <span key={index} className="px-2.5 py-1 bg-gray-900 text-gray-300 text-xs rounded-md font-medium border border-gray-700">
+                <div className="flex flex-wrap gap-1.5 pt-2">
+                  {project.tags.map((tag, idx) => (
+                    <span key={idx} className="text-[10px] font-medium bg-slate-950 border border-slate-800/80 text-slate-300 px-2.5 py-1 rounded-lg">
                       {tag}
                     </span>
                   ))}
                 </div>
+              </div>
 
-                {/* Case Study Button (Shows only if challenge exists) */}
-                {project.challenge && (
-                  <button 
-                    onClick={() => setSelectedProject(project)}
-                    className="w-full mt-2 py-2.5 bg-gray-900 hover:bg-gray-950 border border-gray-700 text-emerald-400 font-medium text-sm rounded-xl transition-all flex items-center justify-center gap-2"
+              <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                {project.liveUrl && (
+                  <a 
+                    href={project.liveUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-center transition-all flex items-center justify-center gap-1.5 text-xs shadow-lg shadow-blue-600/20"
                   >
-                    <span>📊 Read Business Case Study</span>
-                  </button>
+                    Live Demo <ExternalLink size={14} />
+                  </a>
+                )}
+                {project.githubUrl && (
+                  <a 
+                    href={project.githubUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition-all flex items-center justify-center"
+                    title="Source Code"
+                  >
+                    <Code size={16} />
+                  </a>
                 )}
               </div>
             </div>
-
-            {/* Action Links */}
-            <div className="px-6 pb-6 pt-0 flex items-center gap-4">
-              {project.status === 'live' && project.liveUrl && (
-                <a 
-                  href={project.liveUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium rounded-lg transition-all"
-                >
-                  Live Demo →
-                </a>
-              )}
-              {project.githubUrl && (
-                <a 
-                  href={project.githubUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 border border-gray-700 hover:bg-gray-700 text-gray-200 text-sm font-medium rounded-lg transition-all"
-                >
-                  GitHub Code
-                </a>
-              )}
-            </div>
-
-          </div>
-        ))}
-      </div>
-
-      {/* --- CASE STUDY MODAL (POPUP) --- */}
-      {selectedProject && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl max-w-2xl w-full p-6 md:p-8 relative shadow-2xl my-8">
-            
-            {/* Close Button */}
-            <button 
-              onClick={() => setSelectedProject(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-white bg-gray-800 p-2 rounded-full transition-colors"
-            >
-              ✕
-            </button>
-
-            <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-              Case Study • {selectedProject.category}
-            </span>
-            <h2 className="text-2xl md:text-3xl font-bold text-white mt-1 mb-6">
-              {selectedProject.title}
-            </h2>
-
-            <div className="space-y-6 text-gray-300 text-sm md:text-base">
-              {/* Challenge */}
-              <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/50">
-                <h4 className="font-bold text-amber-400 mb-1 flex items-center gap-2">
-                  <span>⚠️ The Challenge</span>
-                </h4>
-                <p className="leading-relaxed">{selectedProject.challenge}</p>
-              </div>
-
-              {/* Solution */}
-              <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/50">
-                <h4 className="font-bold text-emerald-400 mb-1 flex items-center gap-2">
-                  <span>💡 The Solution</span>
-                </h4>
-                <p className="leading-relaxed">{selectedProject.solution}</p>
-              </div>
-
-              {/* Result */}
-              {selectedProject.result && (
-                <div className="bg-gray-800/60 p-4 rounded-xl border border-gray-700/50">
-                  <h4 className="font-bold text-blue-400 mb-1 flex items-center gap-2">
-                    <span>🚀 Business Result & Impact</span>
-                  </h4>
-                  <p className="leading-relaxed">{selectedProject.result}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Close Modal Button at bottom */}
-            <div className="mt-8 text-right">
-              <button 
-                onClick={() => setSelectedProject(null)}
-                className="px-6 py-2.5 bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium rounded-xl transition-all"
-              >
-                Close Case Study
-              </button>
-            </div>
-
-          </div>
+          ))}
         </div>
-      )}
 
+      </div>
     </section>
   );
 }

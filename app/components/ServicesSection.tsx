@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { db } from '@/app/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import Link from 'next/link';
 import { createNewOrder } from '@/app/lib/orders';
 // Service Marketplace Data
 const servicesData = [
@@ -11,7 +10,7 @@ const servicesData = [
     category: 'Web Development',
     price: '$299',
     description: 'Build a modern, responsive, and scalable web application using React, Next.js, Node.js and Databases.',
-    delivery: '7–14 Days',
+    delivery: '7\u201314 Days',
     revisions: '2 Revisions',
     includes: ['Responsive UI', 'Frontend Development', 'Backend / API', 'Database Integration', 'Authentication', 'Deployment'],
     packages: [
@@ -26,7 +25,7 @@ const servicesData = [
     category: 'Web Development',
     price: '$499',
     description: 'Custom SaaS web applications, admin panels, role-based access control, and subscription billing systems.',
-    delivery: '10–20 Days',
+    delivery: '10\u201320 Days',
     revisions: '3 Revisions',
     includes: ['Admin Dashboard', 'User Authentication', 'Stripe / Payment Integration', 'Database Design', 'API Integration', 'Cloud Deployment'],
     packages: [
@@ -41,7 +40,7 @@ const servicesData = [
     category: 'WordPress',
     price: '$149',
     description: 'Professional, fast-loading, and SEO-friendly WordPress websites, landing pages, and custom themes.',
-    delivery: '3–7 Days',
+    delivery: '3\u20137 Days',
     revisions: '2 Revisions',
     includes: ['Custom Theme Setup', 'Elementor / Gutenberg', 'Speed Optimization', 'SEO Setup', 'Mobile Responsive', 'Security Hardening'],
     packages: [
@@ -56,7 +55,7 @@ const servicesData = [
     category: 'eCommerce',
     price: '$349',
     description: 'Full-featured online stores with product management, secure checkout, cart, and payment gateway integration.',
-    delivery: '7–12 Days',
+    delivery: '7\u201312 Days',
     revisions: '3 Revisions',
     includes: ['Product Catalog', 'Cart & Checkout', 'Payment Gateway', 'Inventory Management', 'Order Tracking', 'Mobile Optimized'],
     packages: [
@@ -71,7 +70,7 @@ const servicesData = [
     category: 'APIs',
     price: '$199',
     description: 'Robust and secure RESTful APIs, microservices, and database architecture using Python FastAPI or Node.js.',
-    delivery: '5–10 Days',
+    delivery: '5\u201310 Days',
     revisions: '2 Revisions',
     includes: ['RESTful Endpoints', 'JWT Authentication', 'Database ORM', 'Swagger Documentation', 'Error Handling', 'Secure Deployment'],
     packages: [
@@ -86,7 +85,7 @@ const servicesData = [
     category: 'Optimization',
     price: '$99',
     description: 'Boost your Google PageSpeed scores, optimize Core Web Vitals, fix lag, and improve on-page technical SEO.',
-    delivery: '2–4 Days',
+    delivery: '2\u20134 Days',
     revisions: '1 Revision',
     includes: ['Speed Optimization', 'Image Compression', 'Caching Setup', 'Meta Tags & Schema', 'Core Web Vitals Fix', 'Security Check'],
     packages: [
@@ -101,7 +100,7 @@ const servicesData = [
     category: 'AI',
     price: '$399',
     description: 'Integrate OpenAI, Gemini API, or custom LLMs into your web apps for smart automation and content generation.',
-    delivery: '7–14 Days',
+    delivery: '7\u201314 Days',
     revisions: '3 Revisions',
     includes: ['Gemini / OpenAI API', 'Prompt Engineering', 'Streaming UI', 'Vector DB (Optional)', 'Secure API Keys', 'Full Integration'],
     packages: [
@@ -112,6 +111,16 @@ const servicesData = [
   }
 ];
 
+
+const serviceDetailPaths: Record<string, string> = {
+  fullstack: '/services/nextjs-full-stack-developer',
+  saas: '/services/saas-dashboard',
+  wordpress: '/services/wordpress',
+  ecommerce: '/services/ecommerce',
+  api: '/services/api-development',
+  optimization: '/services/nextjs-seo',
+  ai: '/services/ai-web-app',
+};
 const categories = ['All', 'Web Development', 'WordPress', 'eCommerce', 'APIs', 'Optimization', 'AI'];
 
 const addOnsList = [
@@ -165,16 +174,17 @@ export default function ServicesSection() {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!checkoutItem) return;
+
     setLoading(true);
 
     try {
       const result = await createNewOrder({
-        serviceTitle: checkoutItem?.service.title,
-        packageName: checkoutItem?.pkg.name,
-        packagePrice: checkoutItem?.pkg.price,
-        selectedAddons: selectedAddons,
-        totalPrice: totalPrice,
-        clientType: clientType,
+        serviceId: checkoutItem.service.id,
+        packageName: checkoutItem.pkg.name,
+        selectedAddons,
+        clientType,
         clientName: formData.fullName,
         clientEmail: formData.email,
         clientCompany: formData.company,
@@ -187,7 +197,7 @@ export default function ServicesSection() {
       if (result.success) {
         setOrderSubmitted(true);
       } else {
-        alert('Something went wrong saving the order. Please try again.');
+        alert(result.error || 'Something went wrong saving the order. Please try again.');
       }
     } catch (error) {
       console.error('Error submitting order: ', error);
@@ -204,9 +214,9 @@ export default function ServicesSection() {
         <span className="text-xs font-semibold text-blue-600 uppercase tracking-widest bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
           Professional Solutions
         </span>
-        <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 mt-3 mb-3">
-          Services & Packages
-        </h2>
+        <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mt-4 mb-4">
+          Professional Web Development Services
+        </h1>
         <p className="text-gray-600 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
           Choose a fixed-scope service package for transparent pricing and professional delivery, or select your required stack.
         </p>
@@ -232,49 +242,59 @@ export default function ServicesSection() {
       {/* Services Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {filteredServices.map((service) => (
-          <div 
-            key={service.id} 
-            className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col justify-between hover:shadow-xl transition-all group"
+          <div
+            key={service.id}
+            className="rounded-2xl bg-slate-900/60 border border-slate-800/80 p-6 flex flex-col justify-between hover:border-blue-500/50 hover:shadow-xl hover:shadow-blue-950/20 transition-all group"
           >
-            <div>
-              <div className="flex justify-between items-start mb-4">
-                <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+            <div className="space-y-4">
+              <div className="flex justify-between items-start gap-2">
+                <span className="text-[11px] font-bold text-blue-400 uppercase tracking-wider bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/20">
                   {service.category}
                 </span>
-                <span className="text-base font-bold text-gray-900">
-                  From <span className="text-blue-600">{service.price}</span>
+                <span className="text-sm font-bold text-slate-300">
+                  From <span className="text-blue-400">{service.price}</span>
                 </span>
               </div>
 
-              <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
-                {service.title}
-              </h3>
-              <p className="text-gray-600 text-sm leading-relaxed mb-6">
-                {service.description}
-              </p>
+              <div>
+                <h3 className="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition-colors">
+                  {service.title}
+                </h3>
+                <p className="text-sm text-slate-400 leading-relaxed mb-4">
+                  {service.description}
+                </p>
+                <Link
+                  href={serviceDetailPaths[service.id]}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors mt-1"
+                >
+                  Explore Service Details <span aria-hidden="true">→</span>
+                </Link>
+              </div>
 
-              {/* Includes checklist */}
-              <div className="space-y-2 mb-6 border-t border-gray-100 pt-4">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">What&apos;s Included:</p>
+              <div className="space-y-2 pt-4 border-t border-slate-800/80">
+                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  What&apos;s Included:
+                </p>
                 {service.includes.slice(0, 4).map((inc, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs text-gray-700">
-                    <span className="text-blue-600 font-bold">✓</span> {inc}
+                  <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
+                    <span className="text-emerald-400 font-bold">&#x2713;</span>
+                    {inc}
                   </div>
                 ))}
               </div>
             </div>
 
-            <div>
-              <div className="flex justify-between items-center text-xs text-gray-500 border-t border-gray-100 pt-4 mb-4">
-                <span>⏱️ {service.delivery}</span>
-                <span>🔄 {service.revisions}</span>
+            <div className="pt-5">
+              <div className="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/80 pt-4 mb-4">
+                <span>&#x23F1; {service.delivery}</span>
+                <span>&#x1F504; {service.revisions}</span>
               </div>
 
-              <button 
+              <button
                 onClick={() => setActiveService(service)}
-                className="w-full py-3 bg-gray-50 hover:bg-blue-600 text-blue-600 hover:text-white border border-gray-200 hover:border-blue-600 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-blue-600 text-slate-200 hover:text-white font-bold text-xs border border-slate-800 hover:border-blue-600 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>View Packages & Pricing →</span>
+                <span>View Packages & Pricing &#x2192;</span>
               </button>
             </div>
           </div>
@@ -300,7 +320,7 @@ export default function ServicesSection() {
                 onClick={() => setActiveService(null)}
                 className="text-gray-500 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition-colors cursor-pointer"
               >
-                ✕
+                &#x2715;
               </button>
             </div>
 
@@ -349,7 +369,7 @@ export default function ServicesSection() {
               </div>
 
               <div className="text-center text-xs text-gray-500 border-t border-gray-100 pt-4">
-                ✓ Secure Bank Transfer / IBAN Payment • Milestone Support • Professional Communication
+                &#x2713; Secure Bank Transfer / IBAN Payment &#x2022; Milestone Support &#x2022; Professional Communication
               </div>
             </div>
 
@@ -365,7 +385,7 @@ export default function ServicesSection() {
             {orderSubmitted ? (
               <div className="p-8 text-center my-auto">
                 <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 font-bold">
-                  ✓
+                  &#x2713;
                 </div>
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Saved to Database!</h2>
                 <p className="text-gray-600 text-sm mb-6">
@@ -390,14 +410,14 @@ export default function ServicesSection() {
                     }}
                     className="flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl transition-all cursor-pointer border border-blue-100"
                   >
-                    <span>←</span> Back to Packages
+                    <span>&#x2190;</span> Back to Packages
                   </button>
 
                   <button 
                     onClick={() => setCheckoutItem(null)}
                     className="text-gray-500 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition-colors cursor-pointer"
                   >
-                    ✕
+                    &#x2715;
                   </button>
                 </div>
 
@@ -538,7 +558,7 @@ export default function ServicesSection() {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          🌍 International Client
+                          &#x1F30D; International Client
                         </button>
                         <button
                           type="button"
@@ -549,7 +569,7 @@ export default function ServicesSection() {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          🇵🇰 Pakistani Client
+                          &#x1F1F5;&#x1F1F0; Pakistani Client
                         </button>
                       </div>
 
@@ -561,7 +581,7 @@ export default function ServicesSection() {
                       {clientType === 'international' ? (
                         <div className="bg-blue-50/50 border border-blue-200 rounded-2xl p-4 space-y-2">
                           <h4 className="font-bold text-blue-700 text-xs flex items-center gap-2">
-                            <span>🌍</span> International Wire Transfer (IBAN)
+                            <span>&#x1F30D;</span> International Wire Transfer (IBAN)
                           </h4>
                           <div className="bg-white border border-blue-100 rounded-xl p-3 text-xs space-y-1 text-gray-700 font-mono">
                             <div><span className="text-gray-400">Bank Name:</span> Allied Bank</div>
@@ -573,7 +593,7 @@ export default function ServicesSection() {
                       ) : (
                         <div className="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 space-y-3">
   <h4 className="font-bold text-emerald-700 text-xs flex items-center gap-2">
-    <span>🇵🇰</span> Local Payment Methods
+    <span>&#x1F1F5;&#x1F1F0;</span> Local Payment Methods
   </h4>
   
   {/* Local Methods Sub-Tabs */}
@@ -648,12 +668,12 @@ export default function ServicesSection() {
                   >
                     {loading ? (
                       <>
-                        <span className="animate-spin">⏳</span> Submitting Order...
+                        <span className="animate-spin">&#x23F3;</span> Submitting Order...
                       </>
                     ) : (
                       <>
                         <span>Submit Order & Save to Database</span>
-                        <span>→</span>
+                        <span>&#x2192;</span>
                       </>
                     )}
                   </button>

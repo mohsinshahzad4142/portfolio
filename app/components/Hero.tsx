@@ -1,68 +1,56 @@
-import { portfolioData } from "../../data";
+"use client";
+import Link from "next/link";
+import { ArrowRight, Download, Sparkles, QrCode, UserCheck } from "lucide-react";
 
 export default function Hero() {
-  const { personal } = portfolioData;
-
   return (
-    <section className="min-h-[80vh] flex flex-col justify-center items-center text-center px-4 py-20">
-      
-      {/* 2026 Trend: Animated Availability Badge */}
-      <div className="flex items-center gap-2 px-4 py-1.5 mb-6 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full text-sm font-semibold tracking-wide border border-emerald-500/20 shadow-sm">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-        </span>
-        AVAILABLE FOR PROJECTS
-      </div>
-      
-      <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6">
-        Hi, I'm <span className="text-blue-600 dark:text-blue-500">{personal.name}</span>
-      </h1>
-      
-      <h2 className="text-2xl md:text-3xl text-gray-700 dark:text-gray-300 font-medium mb-4">
-        {personal.role}
-      </h2>
-      
-      <p className="max-w-2xl text-gray-600 dark:text-gray-400 mb-10 text-lg md:text-xl leading-relaxed">
-        {personal.about}
-      </p>
-      
-      <div className="flex flex-col sm:flex-row flex-wrap justify-center items-center gap-4">
-        
-        {/* Primary CTA */}
-        <a 
-          href="#projects" 
-          className="px-8 py-3.5 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700 transition-all shadow-lg hover:shadow-blue-500/30 w-full sm:w-auto"
-        >
-          View My Work
-        </a>
+    <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden bg-slate-950 text-slate-100">
+      {/* Background Glow Effect */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] md:w-[600px] h-[350px] md:h-[600px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Contact CTA */}
-        <a 
-          href="#contact"
-          className="px-8 py-3.5 border-2 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all w-full sm:w-auto"
-        >
-          Contact Me
-        </a>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="text-center space-y-6 max-w-3xl mx-auto">
+          
+          {/* Quick Identity Badges */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 font-semibold text-xs">
+              <Sparkles size={13} /> Available For Projects
+            </span>
+            <Link href="/card" className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all text-xs font-semibold">
+              <QrCode size={13} className="text-emerald-400" /> Digital Business Card
+            </Link>
+            <Link href="/mohsin" className="inline-flex items-center gap-1.5 py-1 px-3 rounded-full bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all text-xs font-semibold">
+              <UserCheck size={13} className="text-purple-400" /> Freelance Profile (/mohsin)
+            </Link>
+          </div>
 
-        {/* 2026 Trend: Download CV Button with Icon */}
-        <a 
-          href="/mohsin-cv.pdf" 
-          download="Muhammad_Mohsin_CV.pdf"
-          className="group flex items-center justify-center gap-2 px-8 py-3.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-medium rounded-xl hover:bg-gray-800 dark:hover:bg-gray-100 transition-all shadow-md w-full sm:w-auto"
-        >
-          <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            className="h-5 w-5 group-hover:-translate-y-1 transition-transform" 
-            fill="none" 
-            viewBox="0 0 24 24" 
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Download CV
-        </a>
+          {/* Heading */}
+          <div className="space-y-3">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight">
+              Hi, I&apos;m <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Muhammad Mohsin</span>
+            </h1>
+            <p className="text-lg sm:text-xl font-bold text-slate-300">
+              Full Stack & AI Developer
+            </p>
+            <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl mx-auto">
+              I am a Full Stack Developer and SEO Specialist building modern web applications, AI automation tools, and scalable solutions bridging high-performance code with search visibility.
+            </p>
+          </div>
 
+          {/* CTA Buttons */}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a href="#projects" className="py-3 px-6 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/20 transition-all flex items-center gap-2 text-xs sm:text-sm">
+              View My Work <ArrowRight size={16} />
+            </a>
+            <a href="#contact" className="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 font-bold rounded-2xl transition-all text-xs sm:text-sm">
+              Contact Me
+            </a>
+            <a href="/resume.pdf" download className="py-3 px-6 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-800 font-bold rounded-2xl transition-all flex items-center gap-2 text-xs sm:text-sm">
+              <Download size={16} /> Download CV
+            </a>
+          </div>
+
+        </div>
       </div>
     </section>
   );
