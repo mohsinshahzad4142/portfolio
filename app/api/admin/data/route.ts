@@ -1,3 +1,4 @@
+import type { DocumentData } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { adminDb } from "@/lib/firebase-admin";
@@ -52,7 +53,7 @@ export async function GET() {
           records: snapshot.docs.map((document) => ({
             id: document.id,
             ...document.data(),
-            ...(MESSAGE_COLLECTIONS.includes(collectionName as any)
+            ...(MESSAGE_COLLECTIONS.some((messageCollection) => messageCollection === collectionName)
               ? { sourceCollection: collectionName }
               : {}),
           })),
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
       );
     }
 
-    let safeData: Record<string, any> = {};
+    let safeData: DocumentData = {};
 
     if (collectionName === "crm_leads") {
       const client = typeof data.client === "string" ? data.client.trim() : "";

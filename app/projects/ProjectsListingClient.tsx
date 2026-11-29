@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Heart, ExternalLink } from "lucide-react";
 import GitHubSection from "@/app/components/GitHubSection";
@@ -266,15 +266,93 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
     return mergedProjects;
   });
 
-  const handleLike = (id: string) => {
-    setProjects(prev =>
-      prev.map(p => {
-        if (p.id === id) {
-          return { ...p, likes: p.likes + 1 };
+  useEffect(() => {
+    let active = true;
+
+    const loadEngagement = async () => {
+      const targets = Array.from(
+        new Set([
+          ...initialProjects.map((project) =>
+            project.caseStudy.split("/").filter(Boolean).pop() || ""
+          ),
+          ...firestoreProjects.map((project) => project.slug || project.id || ""),
+        ])
+      ).filter((target) => /^[a-z0-9-]{1,100}$/.test(target));
+
+      if (targets.length === 0) return;
+
+      try {
+        const allStats: Record<string, { views: number; likes: number }> = {};
+
+        for (let index = 0; index < targets.length; index += 30) {
+          const batch = targets.slice(index, index + 30);
+
+          const response = await fetch(
+            `/api/engagement?targets=${batch.join(",")}`,
+            { cache: "no-store" }
+          );
+
+          if (!response.ok) {
+            throw new Error("Unable to load project engagement");
+          }
+
+          const payload = await response.json();
+          Object.assign(allStats, payload.stats || {});
         }
-        return p;
-      })
-    );
+
+        if (!active) return;
+
+        setProjects((previous) =>
+          previous.map((project) => {
+            const slug = project.caseStudy.split("/").filter(Boolean).pop();
+            const stats = slug ? allStats[slug] : undefined;
+
+            return stats
+              ? { ...project, views: stats.views, likes: stats.likes }
+              : project;
+          })
+        );
+      } catch (error) {
+        console.error("Project engagement load failed:", error);
+      }
+    };
+
+    loadEngagement();
+
+    return () => {
+      active = false;
+    };
+  }, [firestoreProjects]);
+
+  const handleLike = async (id: string) => {
+    const project = projects.find((item) => item.id === id);
+    const target = project?.caseStudy.split("/").filter(Boolean).pop();
+
+    if (!target) return;
+
+    try {
+      const response = await fetch("/api/engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "like", target }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to update project like");
+      }
+
+      const payload = await response.json();
+
+      setProjects((previous) =>
+        previous.map((item) =>
+          item.id === id
+            ? { ...item, views: payload.stats.views, likes: payload.stats.likes }
+            : item
+        )
+      );
+    } catch (error) {
+      console.error("Project like failed:", error);
+    }
   };
 
   return (

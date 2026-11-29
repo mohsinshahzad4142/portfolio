@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import EngagementViewTracker from "@/app/components/EngagementViewTracker";
 import Link from "next/link";
 import { ArrowRight, Search, Calculator, CheckCircle2, Code2, Cpu, Zap, Eye, Heart, ExternalLink, Download, Sparkles, Briefcase, Award } from "lucide-react";
 
@@ -35,6 +36,18 @@ const faqs = [
     a: "Technical SEO review and prioritized improvements for Core Web Vitals, SSR/SSG caching, JSON-LD structured data, canonical tags, XML sitemaps, and page speed bottlenecks. Results depend on the website, hosting, and third-party scripts."
   }
 ];
+
+interface FirestoreProjectData {
+  id: string;
+  slug?: string;
+  title?: string;
+  category?: string;
+  description?: string;
+  tags?: string[];
+  image?: string;
+  liveUrl?: string;
+  githubUrl?: string;
+}
 
 interface ProjectCardData {
   id: string;
@@ -101,9 +114,69 @@ const initialProjects: ProjectCardData[] = [
 ];
 
 export default function HomePage() {
+  const [portfolioViews, setPortfolioViews] = useState(856);
   const [portfolioLikes, setPortfolioLikes] = useState(39);
   const [hasLikedPortfolio, setHasLikedPortfolio] = useState(false);
   const [projectsData, setProjectsData] = useState(initialProjects);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadEngagement = async () => {
+      const targets = [
+        "portfolio-site",
+        "smart-clinic-erp",
+        "ai-resume-studio",
+        "mohsin-ai-freelancer-assistant",
+        "mohsin-aesthetic-wear",
+      ];
+
+      try {
+        const response = await fetch(
+          `/api/engagement?targets=${targets.join(",")}`,
+          { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to load engagement statistics");
+        }
+
+        const payload = await response.json();
+
+        if (!active) return;
+
+        const portfolio = payload.stats?.["portfolio-site"];
+
+        if (portfolio) {
+          setPortfolioViews(portfolio.views);
+          setPortfolioLikes(portfolio.likes);
+        }
+
+        setHasLikedPortfolio(
+          payload.liked?.["portfolio-site"] === true
+        );
+
+        setProjectsData((previous) =>
+          previous.map((project) => {
+            const slug = project.caseStudy?.split("/").filter(Boolean).pop();
+            const stats = slug ? payload.stats?.[slug] : undefined;
+
+            return stats
+              ? { ...project, views: stats.views, likes: stats.likes }
+              : project;
+          })
+        );
+      } catch (error) {
+        console.error("Engagement stats load failed:", error);
+      }
+    };
+
+    loadEngagement();
+
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     let active = true;
 
@@ -115,10 +188,44 @@ export default function HomePage() {
           throw new Error("Unable to load projects");
         }
 
-        const payload = await response.json();
-        const firestoreProjects = Array.isArray(payload.projects)
-          ? payload.projects
-          : [];
+        const payload = (await response.json()) as {
+          projects?: FirestoreProjectData[];
+        };
+
+        const firestoreProjects: FirestoreProjectData[] =
+          Array.isArray(payload.projects) ? payload.projects : [];
+
+        if (!active) return;
+
+        const dynamicTargets = Array.from(
+          new Set(
+            firestoreProjects
+              .map((project) => project.slug || project.id || "")
+              .filter((target) => /^[a-z0-9-]{1,100}$/.test(target))
+          )
+        );
+
+        const dynamicEngagement: Record<
+          string,
+          { views: number; likes: number }
+        > = {};
+
+        for (let index = 0; index < dynamicTargets.length; index += 30) {
+          const batch = dynamicTargets.slice(index, index + 30);
+
+          const engagementResponse = await fetch(
+            `/api/engagement?targets=${batch.join(",")}`,
+            { cache: "no-store" }
+          );
+
+          if (!engagementResponse.ok) {
+            throw new Error("Unable to load dynamic project engagement");
+          }
+
+          const engagementPayload = await engagementResponse.json();
+
+          Object.assign(dynamicEngagement, engagementPayload.stats || {});
+        }
 
         if (!active) return;
 
@@ -152,8 +259,8 @@ export default function HomePage() {
               liveUrl: project.liveUrl || existing?.liveUrl || "",
               github: project.githubUrl || existing?.github || "",
               caseStudy: "/projects/" + slug,
-              views: existing?.views ?? 0,
-              likes: existing?.likes ?? 0,
+              views: dynamicEngagement[slug]?.views ?? existing?.views ?? 0,
+              likes: dynamicEngagement[slug]?.likes ?? existing?.likes ?? 0,
             };
 
             if (existingIndex >= 0) {
@@ -177,30 +284,66 @@ export default function HomePage() {
     };
   }, []);
 
-  const handlePortfolioLike = () => {
-    if (!hasLikedPortfolio) {
-      setPortfolioLikes(prev => prev + 1);
-      setHasLikedPortfolio(true);
-    } else {
-      setPortfolioLikes(prev => prev - 1);
-      setHasLikedPortfolio(false);
+  const handlePortfolioLike = async () => {
+    try {
+      const response = await fetch("/api/engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggleLike",
+          target: "portfolio-site",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to update portfolio like");
+      }
+
+      const payload = await response.json();
+
+      setPortfolioLikes(payload.stats.likes);
+      setPortfolioViews(payload.stats.views);
+      setHasLikedPortfolio(payload.stats.liked);
+    } catch (error) {
+      console.error("Portfolio like failed:", error);
     }
   };
 
-  const handleProjectLike = (id: string) => {
-    setProjectsData(prev =>
-      prev.map(p => {
-        if (p.id === id) {
-          return { ...p, likes: p.likes + 1 };
-        }
-        return p;
-      })
-    );
+  const handleProjectLike = async (id: string) => {
+    const project = projectsData.find((item) => item.id === id);
+    const slug = project?.caseStudy?.split("/").filter(Boolean).pop();
+
+    if (!slug) return;
+
+    try {
+      const response = await fetch("/api/engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "like", target: slug }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to update project like");
+      }
+
+      const payload = await response.json();
+
+      setProjectsData((previous) =>
+        previous.map((item) =>
+          item.id === id
+            ? { ...item, views: payload.stats.views, likes: payload.stats.likes }
+            : item
+        )
+      );
+    } catch (error) {
+      console.error("Project like failed:", error);
+    }
   };
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 selection:bg-blue-600 selection:text-white">
-      
+      <EngagementViewTracker target="portfolio-site" />
+
       {/* HERO SECTION */}
       <section id="services" className="pt-32 pb-20 px-4 max-w-6xl mx-auto text-center space-y-6">
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -218,7 +361,7 @@ export default function HomePage() {
           </Link>
 
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 text-xs font-semibold">
-            <Eye size={13} className="text-blue-400" /> 856 Portfolio Views
+            <Eye size={13} className="text-blue-400" /> {portfolioViews} Portfolio Views
           </div>
 
           <button
@@ -259,7 +402,7 @@ export default function HomePage() {
       </section>
 
       {/* ABOUT SECTION */}
-      
+
 <section id="about" className="py-16 px-4 max-w-6xl mx-auto border-t border-slate-900 space-y-8 scroll-mt-20">
   <div className="text-center space-y-3">
     <h2 className="text-2xl md:text-4xl font-extrabold text-white">
@@ -500,18 +643,18 @@ export default function HomePage() {
       <footer className="py-10 border-t border-slate-900 text-center space-y-4 text-xs text-slate-500">
         <div className="flex flex-wrap justify-center gap-3 text-slate-400">
           <Link href="/card" className="hover:text-white transition-colors">Digital Business Card</Link>
-          <span>•</span>
+          <span>{"\u2022"}</span>
           <a href="https://www.upwork.com/freelancers/~0171c1dda123ee65e4" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Upwork Profile</a>
-          <span>•</span>
+          <span>{"\u2022"}</span>
           <a href="https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">PeoplePerHour</a>
-          <span>•</span>
+          <span>{"\u2022"}</span>
           <a href="https://www.fiverr.com/s/9d2vwoA" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Fiverr Profile</a>
-          <span>•</span>
+          <span>{"\u2022"}</span>
           <a href="https://www.linkedin.com/in/muhammad-mohsin-shahzad-273bb01bb/" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">LinkedIn</a>
-          <span>•</span>
+          <span>{"\u2022"}</span>
           <a href="https://github.com/mohsinshahzad4142" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">GitHub Profile</a>
         </div>
-        <p>© 2026 Muhammad Mohsin Shahzad. All rights reserved.</p>
+        <p>{"\u00A9"} 2026 Muhammad Mohsin Shahzad. All rights reserved.</p>
       </footer>
 
     </main>

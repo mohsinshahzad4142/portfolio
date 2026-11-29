@@ -5,6 +5,7 @@ import { getPublicProjectBySlug } from "@/lib/publicProjects";
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
 import type { PublicProject } from "@/lib/publicProjects";
 import { ArrowLeft, CheckCircle2, Code2, Cpu, Layers, ShieldCheck } from "lucide-react";
+import EngagementViewTracker from "@/app/components/EngagementViewTracker";
 
 interface ProjectData {
   title: string;
@@ -189,6 +190,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   }
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-5xl mx-auto space-y-12">
+      <EngagementViewTracker target={normalizedKey} />
       <Link href="/#projects" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors">
         <ArrowLeft size={14} /> Back to All Projects
       </Link>
