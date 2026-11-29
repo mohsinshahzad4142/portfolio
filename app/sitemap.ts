@@ -14,7 +14,6 @@ const staticRoutes = [
   "/reviews",
   "/changelog",
   "/book-call",
-  "/mohsin",
   "/card",
   "/services",
   "/services/nextjs-development",
