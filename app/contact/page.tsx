@@ -60,7 +60,7 @@ export default function ContactPage() {
                 <h2 className="text-base font-extrabold text-white">Muhammad Mohsin Shahzad</h2>
                 <p className="text-[11px] text-blue-400 font-semibold">Next.js Full Stack & AI Developer</p>
                 <p className="text-[10px] text-slate-400 flex items-center justify-center gap-1 pt-1">
-                  <MapPin size={11} /> Pakistan â€¢ Worldwide
+                  <MapPin size={11} /> Pakistan | Worldwide
                 </p>
               </div>
             </div>
