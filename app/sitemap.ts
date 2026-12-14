@@ -9,6 +9,7 @@ const BASE_URL = "https://mohsinshahzad.vercel.app";
 const staticRoutes = [
   "",
   "/about",
+  "/mohsin",
   "/contact",
   "/calculator",
   "/reviews",
