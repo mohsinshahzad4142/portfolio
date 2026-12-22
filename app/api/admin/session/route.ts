@@ -8,7 +8,8 @@ export async function GET() {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
 
-  return NextResponse.json({
-    authenticated: verifyAdminSessionToken(token),
-  });
+  return NextResponse.json(
+    { authenticated: verifyAdminSessionToken(token) },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

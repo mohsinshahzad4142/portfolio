@@ -1,4 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
@@ -28,14 +33,82 @@ const COOKIE_NAME = "portfolio_visitor";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const VIEW_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
+function getVisitorSigningKey(): Buffer {
+  const configuredSecret = process.env.ADMIN_SESSION_SECRET;
+  if (configuredSecret) {
+    if (configuredSecret.length < 32) {
+      throw new Error("ADMIN_SESSION_SECRET must contain at least 32 characters.");
+    }
+    return createHmac("sha256", configuredSecret)
+      .update("portfolio-engagement-visitor-v1")
+      .digest();
+  }
+
+  const firebasePrivateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  if (!firebasePrivateKey) {
+    throw new Error("Firebase signing credentials are required for visitor cookies.");
+  }
+
+  return createHmac("sha256", firebasePrivateKey)
+    .update("portfolio-engagement-visitor-v1")
+    .digest();
+}
+
+function signVisitorPayload(payload: string): string {
+  return createHmac("sha256", getVisitorSigningKey())
+    .update(payload)
+    .digest("hex");
+}
+
+function createVisitorToken(): string {
+  const visitorId = randomUUID();
+  const issuedAt = Math.floor(Date.now() / 1_000);
+  const payload = `${visitorId}.${issuedAt}`;
+  return `${payload}.${signVisitorPayload(payload)}`;
+}
+
+function isValidVisitorToken(token: string): boolean {
+  const [visitorId, issuedAtValue, suppliedSignature, extraPart] = token.split(".");
+  if (
+    extraPart !== undefined ||
+    !visitorId ||
+    !issuedAtValue ||
+    !suppliedSignature ||
+    !/^[a-f0-9-]{36}$/i.test(visitorId) ||
+    !/^\d{10}$/.test(issuedAtValue) ||
+    !/^[a-f0-9]{64}$/i.test(suppliedSignature)
+  ) {
+    return false;
+  }
+
+  const issuedAt = Number(issuedAtValue);
+  const now = Math.floor(Date.now() / 1_000);
+  if (
+    !Number.isSafeInteger(issuedAt) ||
+    issuedAt > now + 60 ||
+    now - issuedAt > COOKIE_MAX_AGE
+  ) {
+    return false;
+  }
+
+  try {
+    const payload = `${visitorId}.${issuedAtValue}`;
+    const expected = Buffer.from(signVisitorPayload(payload), "hex");
+    const supplied = Buffer.from(suppliedSignature, "hex");
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  } catch {
+    return false;
+  }
+}
+
 function getVisitorToken(request: NextRequest) {
   const existing = request.cookies.get(COOKIE_NAME)?.value;
 
-  if (existing && /^[a-f0-9-]{36}$/i.test(existing)) {
+  if (existing && isValidVisitorToken(existing)) {
     return { token: existing, isNew: false };
   }
 
-  return { token: randomUUID(), isNew: true };
+  return { token: createVisitorToken(), isNew: true };
 }
 
 function hashVisitor(token: string) {

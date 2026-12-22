@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import ClientHeaderWrapper from "@/components/ClientHeaderWrapper";
 import FloatingWidgets from "@/app/components/FloatingWidgets";
+import VisualEffects from "@/app/components/VisualEffects";
 import { getPersonSchema, siteConfig } from "@/lib/siteMetadata";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -62,6 +63,7 @@ export default function RootLayout({
             })
           }}
         />
+        <VisualEffects />
         <ClientHeaderWrapper />
         <FloatingWidgets />
         {children}

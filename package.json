@@ -9,13 +9,16 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "ai": "^7.1.17",
     "firebase-admin": "^14.5.1",
     "lucide-react": "^1.49.0",
     "next": "^16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "resend": "^6.26.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "swr": "^2.5.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

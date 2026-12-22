@@ -202,8 +202,8 @@ export default function Contact() {
         <form onSubmit={handleSubmit} className="space-y-6 text-left">
           
           {/* Ã°Å¸â€ºÂ¡Ã¯Â¸Â Honeypot Field (Anti-Spam) - Visually Hidden */}
-          <div style={{ display: 'none' }}>
-            <label htmlFor="honeypot">Do not fill this out if you are human</label>
+<div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="honeypot">Leave this field empty</label>
             <input
               type="text"
               id="honeypot"
@@ -217,10 +217,13 @@ export default function Contact() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Name</label>
+<label htmlFor="contact-name" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Name</label>
               <input
+                id="contact-name"
                 type="text"
                 required
+                maxLength={100}
+                autoComplete="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -228,10 +231,13 @@ export default function Contact() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Email</label>
+<label htmlFor="contact-email" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Email</label>
               <input
+                id="contact-email"
                 type="email"
                 required
+                maxLength={254}
+                autoComplete="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -241,10 +247,12 @@ export default function Contact() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Message</label>
+<label htmlFor="contact-message" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Message</label>
             <textarea
+              id="contact-message"
               rows={4}
               required
+              maxLength={2000}
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -252,8 +260,8 @@ export default function Contact() {
             ></textarea>
           </div>
 
-          {status.msg && (
-            <div className={`p-4 rounded-xl text-sm ${status.type === "success" ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
+      {status.msg && (
+            <div role="status" aria-live="polite" className={`p-4 rounded-xl text-sm ${status.type === "success" ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
               {status.msg}
             </div>
           )}

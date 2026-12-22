@@ -13,6 +13,7 @@ const READ_COLLECTIONS = [
   "reviews",
   "blogs",
   "orders",
+  "services",
 ] as const;
 
 const DELETE_COLLECTIONS = [
@@ -24,6 +25,7 @@ const DELETE_COLLECTIONS = [
   "projects",
   "reviews",
   "orders",
+  "services",
 ] as const;
 
 const MESSAGE_COLLECTIONS = [
@@ -31,6 +33,95 @@ const MESSAGE_COLLECTIONS = [
   "contacts",
   "inquiries",
 ] as const;
+
+function validateBlogData(data: Record<string, unknown>, requireTitle: boolean): string | null {
+  const stringLimits: Record<string, number> = {
+    title: 180,
+    slug: 180,
+    excerpt: 600,
+    content: 100000,
+    seoTitle: 70,
+    seoDescription: 200,
+  };
+
+  for (const [field, limit] of Object.entries(stringLimits)) {
+    const value = data[field];
+    if (value === undefined && !requireTitle) continue;
+    if (value !== undefined && (typeof value !== "string" || value.length > limit)) {
+      return `${field} must be text no longer than ${limit} characters.`;
+    }
+  }
+
+  if (requireTitle && (typeof data.title !== "string" || !data.title.trim())) {
+    return "Blog title is required.";
+  }
+  if (data.published !== undefined && typeof data.published !== "boolean") {
+    return "Published must be a boolean.";
+  }
+  if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.length > 20 || data.tags.some((tag) => typeof tag !== "string" || tag.length > 40))) {
+    return "Tags must be an array of up to 20 values, each no longer than 40 characters.";
+  }
+  for (const field of ["image", "coverImage"] as const) {
+    const value = data[field];
+    if (value === undefined || value === "") continue;
+    if (typeof value !== "string" || value.length > 2048) return `${field} must be a valid HTTPS URL.`;
+    try {
+      if (new URL(value).protocol !== "https:") return `${field} must be a valid HTTPS URL.`;
+    } catch {
+      return `${field} must be a valid HTTPS URL.`;
+    }
+  }
+  return null;
+}
+
+function parseServiceData(value: Record<string, unknown>, requireTitle: boolean): DocumentData | null {
+  const allowedFields = [
+    "title", "slug", "category", "price", "description", "delivery", "revisions", "includes",
+  ];
+  const data = Object.fromEntries(
+    Object.entries(value).filter(([key]) => allowedFields.includes(key))
+  );
+
+  if (requireTitle && (typeof data.title !== "string" || !data.title.trim())) return null;
+  if (data.title !== undefined && (typeof data.title !== "string" || !data.title.trim() || data.title.length > 160)) return null;
+  if (data.slug !== undefined && (typeof data.slug !== "string" || data.slug.length > 180)) return null;
+  if (data.category !== undefined && (typeof data.category !== "string" || data.category.length > 100)) return null;
+  if (data.price !== undefined && (typeof data.price !== "string" || data.price.length > 80)) return null;
+  if (data.description !== undefined && (typeof data.description !== "string" || data.description.length > 5000)) return null;
+  if (data.delivery !== undefined && (typeof data.delivery !== "string" || data.delivery.length > 100)) return null;
+  if (data.revisions !== undefined && (typeof data.revisions !== "string" || data.revisions.length > 100)) return null;
+  if (data.includes !== undefined && (
+    !Array.isArray(data.includes) ||
+    data.includes.length > 30 ||
+    data.includes.some((item) => typeof item !== "string" || item.length > 160)
+  )) return null;
+
+  return data;
+}
+
+function isSameOriginMutation(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  return Boolean(origin && origin === new URL(request.url).origin);
+}
+
+function parseScreenshotUrls(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > 12) return null;
+
+  const urls: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || item.length > 2048) return null;
+
+    try {
+      const url = new URL(item);
+      if (url.protocol !== "https:") return null;
+      urls.push(url.toString());
+    } catch {
+      return null;
+    }
+  }
+
+  return [...new Set(urls)];
+}
 
 async function isAdminAuthenticated() {
   const cookieStore = await cookies();
@@ -41,7 +132,10 @@ async function isAdminAuthenticated() {
 export async function GET() {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
     }
 
     const results = await Promise.all(
@@ -61,7 +155,10 @@ export async function GET() {
       })
     );
 
-    return NextResponse.json({ collections: results });
+    return NextResponse.json(
+      { collections: results },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     console.error("Admin data fetch error:", error);
     return NextResponse.json(
@@ -74,14 +171,20 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
     const body = await request.json();
     const { collection: collectionName, data } = body ?? {};
 
     if (
-      !["blogs", "projects", "crm_leads"].includes(collectionName) ||
+      !["blogs", "projects", "crm_leads", "services"].includes(collectionName) ||
       !data ||
       typeof data !== "object" ||
       Array.isArray(data)
@@ -125,6 +228,24 @@ export async function POST(request: Request) {
         notes,
         createdAt: new Date().toISOString(),
       };
+    } else if (collectionName === "services") {
+      const serviceData = parseServiceData(data, true);
+      if (!serviceData) {
+        return NextResponse.json(
+          { error: "Invalid service details." },
+          { status: 400 }
+        );
+      }
+      const title = String(serviceData.title).trim();
+      const slugify = (value: string) =>
+        value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      safeData = {
+        ...serviceData,
+        slug: typeof serviceData.slug === "string" && slugify(serviceData.slug)
+          ? slugify(serviceData.slug)
+          : slugify(title),
+        createdAt: new Date().toISOString(),
+      };
     } else {
       if (collectionName === "blogs") {
         const title = typeof data.title === "string" ? data.title.trim() : "";
@@ -140,16 +261,19 @@ export async function POST(request: Request) {
           );
         }
 
+        const safeFields = ["title", "slug", "image", "coverImage", "tags", "excerpt", "content", "published", "seoTitle", "seoDescription"];
         safeData = Object.fromEntries(
-          Object.entries(data).filter(([key]) =>
-            ["title", "slug", "image", "tags", "excerpt", "content", "published"].includes(key)
-          )
+          Object.entries(data).filter(([key]) => safeFields.includes(key))
         );
         safeData.title = title;
         safeData.slug =
           typeof data.slug === "string" && slugify(data.slug)
             ? slugify(data.slug)
             : slugify(title);
+        const validationError = validateBlogData(safeData, true);
+        if (validationError) {
+          return NextResponse.json({ error: validationError }, { status: 400 });
+        }
         safeData.createdAt = new Date().toISOString();
       } else {
         const title = typeof data.title === "string" ? data.title.trim() : "";
@@ -169,18 +293,37 @@ export async function POST(request: Request) {
         safeData = Object.fromEntries(
           Object.entries(data).filter(([key]) =>
             [
-              "title", "slug", "category", "description", "image", "status",
-              "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
+              "title", "slug", "category", "description", "image", "screenshots", "status",
+              "challenge", "solution", "result", "liveUrl", "githubUrl", "tags", "published"
             ].includes(key)
           )
         );
+
+        if (data.published !== undefined && typeof data.published !== "boolean") {
+          return NextResponse.json(
+            { error: "Project publication state must be a boolean." },
+            { status: 400 }
+          );
+        }
 
         safeData.title = title;
         safeData.slug =
           typeof data.slug === "string" && slugify(data.slug)
             ? slugify(data.slug)
             : slugify(title);
+        safeData.published = data.published !== false;
         safeData.createdAt = new Date().toISOString();
+      }
+
+      if (collectionName === "projects" && Object.hasOwn(data, "screenshots")) {
+        const screenshots = parseScreenshotUrls(data.screenshots);
+        if (!screenshots) {
+          return NextResponse.json(
+            { error: "Screenshots must be HTTPS URLs (up to 12)." },
+            { status: 400 }
+          );
+        }
+        safeData.screenshots = screenshots;
       }
 
       if (Object.keys(safeData).length === 0) {
@@ -208,7 +351,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
     const body = await request.json();
@@ -330,6 +479,31 @@ export async function PATCH(request: Request) {
       });
     }
 
+    if (collectionName === "services") {
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return NextResponse.json({ error: "Invalid service data." }, { status: 400 });
+      }
+
+      const safeData = parseServiceData(data, false);
+      if (!safeData || Object.keys(safeData).length === 0) {
+        return NextResponse.json({ error: "No valid service fields provided." }, { status: 400 });
+      }
+
+      if (typeof safeData.slug === "string") {
+        safeData.slug = safeData.slug.toLowerCase().trim()
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      }
+
+      const document = adminDb.collection("services").doc(id);
+      const snapshot = await document.get();
+      if (!snapshot.exists) {
+        return NextResponse.json({ error: "Service not found." }, { status: 404 });
+      }
+
+      await document.update(safeData);
+      return NextResponse.json({ success: true, id, collection: "services", updated: safeData });
+    }
+
     // Blog and Case Study updates
     if (collectionName === "blogs" || collectionName === "projects") {
       if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -340,10 +514,10 @@ export async function PATCH(request: Request) {
       }
 
       const allowedFields: string[] = collectionName === "blogs"
-        ? ["title", "slug", "image", "tags", "excerpt", "content", "published"]
+        ? ["title", "slug", "image", "coverImage", "tags", "excerpt", "content", "published", "seoTitle", "seoDescription"]
         : [
-            "title", "slug", "category", "description", "image", "status",
-            "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
+            "title", "slug", "category", "description", "image", "screenshots", "status",
+            "challenge", "solution", "result", "liveUrl", "githubUrl", "tags", "published"
           ];
 
       const safeData = Object.fromEntries(
@@ -372,15 +546,32 @@ export async function PATCH(request: Request) {
           safeData.slug = slugify(source);
         }
 
-        if (
-          safeData.published !== undefined &&
-          typeof safeData.published !== "boolean"
-        ) {
+        const validationError = validateBlogData(safeData, false);
+        if (validationError) {
+          return NextResponse.json({ error: validationError }, { status: 400 });
+        }
+      }
+
+      if (
+        collectionName === "projects" &&
+        Object.hasOwn(safeData, "published") &&
+        typeof safeData.published !== "boolean"
+      ) {
+        return NextResponse.json(
+          { error: "Project publication state must be a boolean." },
+          { status: 400 }
+        );
+      }
+
+      if (collectionName === "projects" && Object.hasOwn(safeData, "screenshots")) {
+        const screenshots = parseScreenshotUrls(safeData.screenshots);
+        if (!screenshots) {
           return NextResponse.json(
-            { error: "Published must be a boolean." },
+            { error: "Screenshots must be HTTPS URLs (up to 12)." },
             { status: 400 }
           );
         }
+        safeData.screenshots = screenshots;
       }
 
       if (Object.keys(safeData).length === 0) {
@@ -536,7 +727,13 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
     const body = await request.json();

@@ -113,12 +113,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const blogs = await getPublishedBlogs();
 
     for (const post of blogs) {
-      if (!post.slug || typeof post.slug !== "string") continue;
+      const slug = typeof post.slug === "string" && post.slug
+        ? post.slug
+        : post.title?.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!slug) continue;
 
       const lastModified = getValidDate(post.createdAt);
 
       entries.push({
-        url: `${BASE_URL}/blog/${encodeURIComponent(post.slug)}`,
+        url: `${BASE_URL}/blog/${encodeURIComponent(slug)}`,
         changeFrequency: "monthly",
         priority: 0.7,
         ...(lastModified ? { lastModified } : {}),

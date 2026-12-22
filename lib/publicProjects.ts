@@ -9,6 +9,7 @@ export interface PublicProject {
   category: string;
   description: string;
   image: string;
+  screenshots: string[];
   status: string;
   liveUrl: string;
   githubUrl: string;
@@ -41,6 +42,20 @@ function normalizeTags(value: unknown): string[] {
   }
 
   return [];
+}
+
+function normalizeScreenshots(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.filter((item): item is string => {
+    if (typeof item !== "string") return false;
+
+    try {
+      return new URL(item).protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
 }
 
 function normalizeCreatedAt(value: unknown): string | null {
@@ -90,6 +105,7 @@ function toPublicProject(
     category: toText(data.category),
     description: toText(data.description),
     image: toText(data.image),
+    screenshots: normalizeScreenshots(data.screenshots),
     status: toText(data.status),
     liveUrl: toText(data.liveUrl),
     githubUrl: toText(data.githubUrl),
@@ -101,10 +117,23 @@ function toPublicProject(
   };
 }
 
+const LEGACY_PUBLIC_STATUSES = new Set([
+  "Live",
+  "In Development",
+  "🟢 Live",
+  "🟡 In Development",
+]);
+
+function isPublishedProject(data: FirebaseFirestore.DocumentData): boolean {
+  if (Object.hasOwn(data, "published")) return data.published === true;
+  return typeof data.status === "string" && LEGACY_PUBLIC_STATUSES.has(data.status);
+}
+
 export async function getPublicProjects(): Promise<PublicProject[]> {
   const snapshot = await adminDb.collection("projects").get();
 
   return snapshot.docs
+    .filter((document) => isPublishedProject(document.data()))
     .map((document) => toPublicProject(document.id, document.data()))
     .filter((project) => project.title && project.slug);
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Eye, Heart, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Heart, ExternalLink, Search, Share2 } from "lucide-react";
 import GitHubSection from "@/app/components/GitHubSection";
 
 function GithubIcon({ size = 14 }: { size?: number }) {
@@ -265,6 +265,66 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
 
     return mergedProjects;
   });
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [technologyFilter, setTechnologyFilter] = useState("All");
+  const [sortOption, setSortOption] = useState("title-asc");
+  const [filtersReady, setFiltersReady] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedSort = params.get("sort");
+    setSearchQuery(params.get("q") || "");
+    setCategoryFilter(params.get("category") || "All");
+    setTechnologyFilter(params.get("tech") || "All");
+    setSortOption(["title-asc", "title-desc", "views", "likes"].includes(requestedSort || "") ? requestedSort! : "title-asc");
+    setFiltersReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!filtersReady) return;
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (categoryFilter !== "All") params.set("category", categoryFilter);
+    if (technologyFilter !== "All") params.set("tech", technologyFilter);
+    if (sortOption !== "title-asc") params.set("sort", sortOption);
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  }, [categoryFilter, filtersReady, searchQuery, sortOption, technologyFilter]);
+
+  const categories = Array.from(new Set(projects.map((project) => project.category))).sort((a, b) => a.localeCompare(b));
+  const technologies = Array.from(new Set(projects.flatMap((project) => project.stack))).sort((a, b) => a.localeCompare(b));
+  const filteredProjects = projects
+    .filter((project) => {
+      const query = searchQuery.trim().toLowerCase();
+      const searchable = [project.title, project.desc, project.category, ...project.stack].join(" ").toLowerCase();
+      return (!query || searchable.includes(query))
+        && (categoryFilter === "All" || project.category === categoryFilter)
+        && (technologyFilter === "All" || project.stack.includes(technologyFilter));
+    })
+    .sort((a, b) => {
+      if (sortOption === "title-desc") return b.title.localeCompare(a.title);
+      if (sortOption === "views") return b.views - a.views;
+      if (sortOption === "likes") return b.likes - a.likes;
+      return a.title.localeCompare(b.title);
+    });
+
+  const shareProject = async (project: ProjectCardData) => {
+    const url = new URL(project.caseStudy, window.location.origin).toString();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: project.title, url });
+        setShareMessage(`Shared ${project.title}`);
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareMessage("Project link copied");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setShareMessage("Unable to share this project");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -371,8 +431,49 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
         </p>
       </div>
 
+      <section aria-label="Search and filter projects" className="space-y-4">
+        <label className="relative block max-w-xl">
+          <Search size={16} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+          <span className="sr-only">Search projects</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search projects, categories, and technologies"
+            className="w-full rounded-xl border border-slate-800 bg-slate-900 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+        </label>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <label className="sr-only" htmlFor="project-category">Category</label>
+          <select id="project-category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none">
+            <option value="All">All categories</option>
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="project-technology">Technology</label>
+          <select id="project-technology" value={technologyFilter} onChange={(event) => setTechnologyFilter(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none">
+            <option value="All">All technologies</option>
+            {technologies.map((technology) => <option key={technology} value={technology}>{technology}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="project-sort">Sort projects</label>
+          <select id="project-sort" value={sortOption} onChange={(event) => setSortOption(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none">
+            <option value="title-asc">Title A–Z</option>
+            <option value="title-desc">Title Z–A</option>
+            <option value="views">Most viewed</option>
+            <option value="likes">Most liked</option>
+          </select>
+          <p className="text-xs text-slate-400" aria-live="polite">{filteredProjects.length} {filteredProjects.length === 1 ? "project" : "projects"}</p>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {projects.map((p) => (
+        {filteredProjects.length === 0 && (
+          <div className="col-span-full rounded-2xl border border-slate-800 bg-slate-900/60 px-6 py-16 text-center">
+            <h2 className="text-xl font-bold text-white">No projects found</h2>
+            <p className="mt-2 text-sm text-slate-400">Try a different search or clear the filters.</p>
+            <button type="button" onClick={() => { setSearchQuery(""); setCategoryFilter("All"); setTechnologyFilter("All"); setSortOption("title-asc"); }} className="mt-5 rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-blue-500 hover:text-white">Clear filters</button>
+          </div>
+        )}
+        {filteredProjects.map((p) => (
           <div key={p.id} className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -422,7 +523,10 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
                     Case Study <ArrowRight size={13} />
                   </Link>
                 )}
-                <a href={p.github} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold">
+                <button type="button" onClick={() => void shareProject(p)} aria-label={`Share ${p.title}`} className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded">
+                  <Share2 size={14} aria-hidden="true" />
+                </button>
+                <a href={p.github} target="_blank" rel="noopener noreferrer" aria-label={`${p.title} source code on GitHub`} className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold">
                   <GithubIcon size={14} />
                 </a>
               </div>
@@ -430,6 +534,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
           </div>
         ))}
       </div>
+      <p className="sr-only" aria-live="polite">{shareMessage}</p>
       <GitHubSection />
 
     </main>

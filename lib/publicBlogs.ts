@@ -9,11 +9,38 @@ export interface PublicBlogPost {
   content?: string;
   excerpt?: string;
   tags?: string[] | string;
-  published?: boolean;
+  published: true;
   createdAt?: unknown;
   image?: string;
   coverImage?: string;
-  [key: string]: unknown;
+  seoTitle?: string;
+  seoDescription?: string;
+}
+
+function toPublicBlogPost(
+  id: string,
+  data: FirebaseFirestore.DocumentData
+): PublicBlogPost {
+  return {
+    id,
+    title: typeof data.title === "string" ? data.title : undefined,
+    slug: typeof data.slug === "string" ? data.slug : undefined,
+    content: typeof data.content === "string" ? data.content : undefined,
+    excerpt: typeof data.excerpt === "string" ? data.excerpt : undefined,
+    tags:
+      typeof data.tags === "string"
+        ? data.tags
+        : Array.isArray(data.tags)
+          ? data.tags.filter((tag): tag is string => typeof tag === "string")
+          : undefined,
+    published: true,
+    createdAt: data.createdAt,
+    image: typeof data.image === "string" ? data.image : undefined,
+    coverImage: typeof data.coverImage === "string" ? data.coverImage : undefined,
+    seoTitle: typeof data.seoTitle === "string" ? data.seoTitle : undefined,
+    seoDescription:
+      typeof data.seoDescription === "string" ? data.seoDescription : undefined,
+  };
 }
 
 export async function getPublishedBlogs(): Promise<PublicBlogPost[]> {
@@ -22,10 +49,9 @@ export async function getPublishedBlogs(): Promise<PublicBlogPost[]> {
     .where("published", "==", true)
     .get();
 
-  return snapshot.docs.map((document) => ({
-    id: document.id,
-    ...document.data(),
-  })) as PublicBlogPost[];
+  return snapshot.docs.map((document) =>
+    toPublicBlogPost(document.id, document.data())
+  );
 }
 
 export async function getPublishedBlogPost(
@@ -40,10 +66,7 @@ export async function getPublishedBlogPost(
 
   if (!snapshot.empty) {
     const document = snapshot.docs[0];
-    return {
-      id: document.id,
-      ...document.data(),
-    } as PublicBlogPost;
+    return toPublicBlogPost(document.id, document.data());
   }
 
   const publishedBlogs = await getPublishedBlogs();

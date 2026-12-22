@@ -139,7 +139,9 @@ function sanitizeVal(val: unknown): string {
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [passcode, setPasscode] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
   const [activeTab, setActiveTab] = useState("messages");
   const [blogView, setBlogView] = useState<"blogs" | "projects">("blogs");
   const [, setUploading] = useState(false);
@@ -158,6 +160,8 @@ export default function AdminDashboard() {
   const [blogTags, setBlogTags] = useState("");
   const [blogExcerpt, setBlogExcerpt] = useState("");
   const [blogContent, setBlogContent] = useState("");
+  const [blogSeoTitle, setBlogSeoTitle] = useState("");
+  const [blogSeoDescription, setBlogSeoDescription] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(true);
 
   // Project / Case Study Form Fields
@@ -329,27 +333,29 @@ export default function AdminDashboard() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginError("");
 
     try {
       const response = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: passcode }),
+        credentials: "same-origin",
+        body: JSON.stringify({ email: adminEmail, password: adminPassword }),
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        alert(result.error || "Invalid Passcode!");
+        setLoginError(result.error || "Unable to sign in with this account.");
         return;
       }
 
-      setPasscode("");
+      setAdminPassword("");
       setIsAuthenticated(true);
       await fetchAllFirebaseData();
     } catch (error) {
       console.error("Admin login failed:", error);
-      alert("Login service is unavailable. Please try again.");
+      setLoginError("Login service is unavailable. Please try again.");
     }
   };
 
@@ -359,7 +365,7 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error("Admin logout request failed:", error);
     } finally {
-      setPasscode("");
+      setAdminPassword("");
       setIsAuthenticated(false);
     }
   };
@@ -405,6 +411,8 @@ export default function AdminDashboard() {
     setBlogTags("");
     setBlogExcerpt("");
     setBlogContent("");
+    setBlogSeoTitle("");
+    setBlogSeoDescription("");
     setPublishImmediately(true);
     setShowBlogForm(false);
   };
@@ -418,6 +426,8 @@ export default function AdminDashboard() {
     setBlogTags(Array.isArray(blog.tags) ? blog.tags.join(", ") : sanitizeVal(blog.tags));
     setBlogExcerpt(sanitizeVal(blog.excerpt));
     setBlogContent(sanitizeVal(blog.content));
+    setBlogSeoTitle(sanitizeVal(blog.seoTitle));
+    setBlogSeoDescription(sanitizeVal(blog.seoDescription));
     setPublishImmediately(blog.published === true);
     setShowBlogForm(true);
     setBlogView("blogs");
@@ -435,10 +445,12 @@ export default function AdminDashboard() {
       const blogData = {
         title: blogTitle.trim(),
         slug: blogSlug.trim() || blogTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-        image: blogImageUrl || "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+        image: blogImageUrl,
         tags: blogTags.split(",").map((tag) => tag.trim()).filter(Boolean),
         excerpt: blogExcerpt,
         content: blogContent,
+        seoTitle: blogSeoTitle.trim(),
+        seoDescription: blogSeoDescription.trim(),
         published: publishImmediately
       };
 
@@ -896,18 +908,34 @@ export default function AdminDashboard() {
             </div>
           </div>
           <div className="text-center space-y-1">
-            <h2 className="text-xl font-bold text-white">Firebase & Cloudinary Admin Console</h2>
-            <p className="text-xs text-slate-400">Enter your administrator passcode</p>
+            <h2 className="text-xl font-bold text-white">Private Admin Console</h2>
+            <p className="text-xs text-slate-400">Sign in with the verified administrator account</p>
           </div>
+          <label className="sr-only" htmlFor="admin-email">Administrator email</label>
           <input
-            type="password"
-            placeholder="Security Passcode"
-            value={passcode}
-            onChange={(e) => setPasscode(e.target.value)}
+            id="admin-email"
+            type="email"
+            autoComplete="username"
+            placeholder="Administrator email"
+            value={adminEmail}
+            onChange={(e) => setAdminEmail(e.target.value)}
             className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500"
+            required
           />
+          <label className="sr-only" htmlFor="admin-password">Password</label>
+          <input
+            id="admin-password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Account password"
+            value={adminPassword}
+            onChange={(e) => setAdminPassword(e.target.value)}
+            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-blue-500"
+            required
+          />
+          {loginError && <p role="alert" className="text-sm text-red-400">{loginError}</p>}
           <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-sm">
-            Unlock Dashboard
+            Sign in securely
           </button>
         </form>
       </div>
@@ -950,6 +978,9 @@ export default function AdminDashboard() {
           <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-2">Admin Master Control</h1>
         </div>
         <div className="flex items-center gap-3">
+          <Link href="/admin/blogs" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Blog library</Link>
+          <Link href="/admin/services" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Services</Link>
+          <Link href="/admin/orders" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Bookings</Link>
           <Link href="/" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Back to Website</Link>
           <button onClick={handleLogout} className="px-4 py-2 rounded-xl bg-red-600/10 text-red-400 border border-red-500/20 text-xs font-semibold flex items-center gap-2">
             <LogOut className="w-3.5 h-3.5" /> Logout
@@ -965,7 +996,7 @@ export default function AdminDashboard() {
 
           { id: "reviews", label: `Reviews (${reviewsList.length})`, icon: Star },
           { id: "blogs", label: `Blogs (${blogs.length + projects.length})`, icon: BookOpen },
-          { id: "orders", label: `Orders (${orders.length})`, icon: ShoppingBag },
+          { id: "orders", label: `Bookings (${orders.length})`, icon: ShoppingBag },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -1121,9 +1152,15 @@ export default function AdminDashboard() {
 
                 <input type="text" placeholder="Tags (comma separated, e.g. #Next.js, #React, #Python)" value={blogTags} onChange={(e) => setBlogTags(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
                 
-                <textarea placeholder="Short Excerpt (Card Summary)" value={blogExcerpt} onChange={(e) => setBlogExcerpt(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white h-16" />
+                <textarea placeholder="Short Excerpt (Card Summary)" value={blogExcerpt} onChange={(e) => setBlogExcerpt(e.target.value)} maxLength={600} className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white h-16" />
 
-                <textarea placeholder="Full Article Content (Markdown / HTML / Text)" value={blogContent} onChange={(e) => setBlogContent(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-28" />
+                <textarea placeholder="Full Article Content (Markdown / HTML / Text)" value={blogContent} onChange={(e) => setBlogContent(e.target.value)} maxLength={100000} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-28" />
+
+                <fieldset className="space-y-3 border border-slate-800 p-4 rounded-xl">
+                  <legend className="px-2 font-semibold text-slate-300">Search & social metadata</legend>
+                  <input type="text" placeholder="SEO Title (up to 70 characters)" value={blogSeoTitle} onChange={(e) => setBlogSeoTitle(e.target.value)} maxLength={70} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
+                  <textarea placeholder="Meta description (up to 200 characters)" value={blogSeoDescription} onChange={(e) => setBlogSeoDescription(e.target.value)} maxLength={200} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
+                </fieldset>
 
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={publishImmediately} onChange={(e) => setPublishImmediately(e.target.checked)} className="rounded bg-slate-900 border-slate-800 text-blue-600" />

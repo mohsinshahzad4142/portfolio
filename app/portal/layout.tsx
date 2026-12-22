@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Client Portal | Mohsin Shahzad",
+  title: "Client Project Portal | Mohsin Shahzad",
+  description: "Access project updates and account information in the client portal.",
+  alternates: { canonical: "https://mohsinshahzad.vercel.app/portal" },
   robots: {
     index: false,
     follow: false,

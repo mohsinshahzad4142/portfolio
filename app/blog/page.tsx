@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import Image from "next/image";
+import BlogListingClient from "./BlogListingClient";
 import { getPublishedBlogs } from "@/lib/publicBlogs";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
 
 export const dynamic = "force-dynamic";
 
@@ -70,32 +68,6 @@ function getDateValue(date: unknown): number {
   return 0;
 }
 
-function formatDate(date: unknown): string {
-  const timestamp = getDateValue(date);
-
-  if (!timestamp) return "Recently Published";
-
-  return new Date(timestamp).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function createSlug(blog: {
-  id: string;
-  slug?: string;
-  title?: string;
-}) {
-  return (
-    blog.slug ||
-    blog.title
-      ?.toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") ||
-    blog.id
-  );
-}
-
 export default async function BlogPage() {
   let blogs: Awaited<ReturnType<typeof getPublishedBlogs>> = [];
   let loadError = false;
@@ -148,59 +120,12 @@ export default async function BlogPage() {
         )}
 
         {!loadError && blogs.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {blogs.map((blog) => {
-              const image = optimizeCloudinaryImageUrl(blog.image || blog.coverImage);
-              const tags = Array.isArray(blog.tags)
-                ? blog.tags.join("  ")
-                : blog.tags || "Technology";
-
-              return (
-                <article
-                  key={blog.id}
-                  className="group bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-blue-500/50 transition-all"
-                >
-                  <div className="relative aspect-video bg-slate-800 overflow-hidden">
-                    {image ? (
-                      <Image src={image} alt={blog.title || "Blog cover"} fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-blue-400 text-5xl font-bold">
-                        DEV
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-6 space-y-4">
-                    <div className="flex justify-between items-center gap-3">
-                      <span className="text-xs text-blue-400 font-semibold">
-                        {tags}
-                      </span>
-
-                      <span className="text-xs text-slate-500 whitespace-nowrap">
-                        {formatDate(blog.createdAt)}
-                      </span>
-                    </div>
-
-                    <h2 className="text-xl font-bold leading-snug group-hover:text-blue-400 transition-colors">
-                      {blog.title || "Untitled Article"}
-                    </h2>
-
-                    <p className="text-sm text-slate-400 leading-relaxed line-clamp-3">
-                      {blog.excerpt ||
-                        "Explore this article and discover more about modern technology."}
-                    </p>
-
-                    <Link
-                      href={`/blog/${createSlug(blog)}`}
-                      className="inline-flex items-center gap-2 text-sm font-bold text-blue-400 hover:text-blue-300 pt-2"
-                    >
-                      Read Article <span aria-hidden="true"></span>
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <BlogListingClient
+            posts={blogs.map((blog) => ({
+              ...blog,
+              createdAt: getDateValue(blog.createdAt),
+            }))}
+          />
         )}
       </section>
     </main>

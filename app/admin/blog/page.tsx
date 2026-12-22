@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { ArrowLeft, FileText, Upload, Trash2, Rocket, Loader2 } from "lucide-react";
+import { CloudinaryUploadButton } from "@/components/CloudinaryUploadButton";
 type BlogRecord = {
   id: string;
   title?: string;
@@ -13,33 +14,6 @@ type BlogRecord = {
   tags?: string[];
   createdAt?: unknown;
 };
-
-type CloudinaryWidget = {
-  open: () => void;
-};
-
-type CloudinaryUploadResult = {
-  event?: string;
-  info?: {
-    secure_url?: string;
-  };
-};
-
-declare global {
-  interface Window {
-    cloudinary?: {
-      createUploadWidget: (
-        options: {
-          cloudName: string;
-          uploadPreset: string;
-          sources: string[];
-          multiple: boolean;
-        },
-        callback: (error: unknown, result: unknown) => void
-      ) => CloudinaryWidget;
-    };
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -137,35 +111,6 @@ export default function AdminBlog() {
     }
     fetchBlogs();
   }, []);
-
-  // Cloudinary Upload Widget Handler
-  const openCloudinaryWidget = () => {
-    if (!window.cloudinary) {
-      alert("Cloudinary script not loaded yet. Please paste image URL directly or try again.");
-      return;
-    }
-    const myWidget = window.cloudinary.createUploadWidget(
-      {
-        cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "your_cloud_name",
-        uploadPreset: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset",
-        sources: ["local", "url", "camera"],
-        multiple: false,
-      },
-      (error: unknown, result: unknown) => {
-        if (
-          !error &&
-          isRecord(result) &&
-          result.event === "success" &&
-          isRecord(result.info) &&
-          typeof result.info.secure_url === "string"
-        ) {
-          setCoverImage(result.info.secure_url);
-          alert("Cover image uploaded successfully to Cloudinary!");
-        }
-      }
-    );
-    myWidget.open();
-  };
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,9 +234,13 @@ export default function AdminBlog() {
             <label className="text-slate-300 font-bold">Cover Image (Cloudinary URL or Upload)</label>
             <div className="flex gap-2">
               <input type="text" placeholder="https://res.cloudinary.com/..." value={coverImage} onChange={(e) => setCoverImage(e.target.value)} className="flex-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-indigo-500" />
-              <button type="button" onClick={openCloudinaryWidget} className="px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold flex items-center gap-1 shadow-md">
+              <CloudinaryUploadButton
+                folder="blog"
+                onUpload={setCoverImage}
+                className="px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold flex items-center gap-1 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+              >
                 <Upload size={14} /> Cloudinary Upload
-              </button>
+              </CloudinaryUploadButton>
             </div>
           </div>
 

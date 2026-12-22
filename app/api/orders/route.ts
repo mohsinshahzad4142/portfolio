@@ -2,6 +2,7 @@
 import { randomInt } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -87,6 +88,22 @@ function cleanString(value: unknown, maxLength: number): string | null {
 
 export async function POST(request: Request) {
   try {
+    const rateLimit = await checkRateLimit({
+      headers: request.headers,
+      scope: "order-submit",
+      limit: 5,
+      windowMs: 15 * 60 * 1_000,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many order submissions. Please try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const bodyText = await request.text();
 
     if (bodyText.length > 20000) {

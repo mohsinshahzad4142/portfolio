@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/crm/'],
+        disallow: ['/api/', '/crm/', '/admin', '/portal', '/invoices', '/checkout'],
       },
     ],
     sitemap: 'https://mohsinshahzad.vercel.app/sitemap.xml',

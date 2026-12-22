@@ -358,10 +358,10 @@ export default function AdminOrders() {
 
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <ShoppingBag className="text-blue-400" /> Client Orders & AI Assistant
+            <ShoppingBag className="text-blue-400" /> Client Bookings & Orders
           </h1>
           <p className="text-slate-400">
-            Manage orders, verify payments, generate AI insights, and send replies.
+            Manage service bookings and orders, verify payments, and update project status.
           </p>
         </div>
 

@@ -1,17 +1,20 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function POST(request: Request) {
   try {
+    const resendApiKey = process.env.RESEND_API_KEY;
+    if (!resendApiKey) {
+      return NextResponse.json({ error: 'Email service is not configured.' }, { status: 503 });
+    }
+
     const { clientEmail, clientName, serviceTitle, totalAmount, orderId } = await request.json();
 
     if (!clientEmail) {
       return NextResponse.json({ error: 'Client email is required' }, { status: 400 });
     }
 
-    const data = await resend.emails.send({
+    const data = await new Resend(resendApiKey).emails.send({
       from: 'Mohsin Portfolio <onboarding@resend.dev>',
       to: [clientEmail],
       subject: `Order Confirmed & In Progress! (${orderId})`,

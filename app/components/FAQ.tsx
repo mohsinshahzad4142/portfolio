@@ -28,22 +28,23 @@ const faqs = [
   }
 ];
 
-export default function FAQ() {
+export default function FAQ({ variant = "light" }: { variant?: "light" | "dark" }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const isDark = variant === "dark";
 
   const toggleFAQ = (index: number) => {
     setOpenIndex(openIndex === index ? null : index);
   };
 
   return (
-    <section className="py-20 border-t border-gray-100 bg-white">
+    <section className={`py-20 border-t ${isDark ? "border-slate-800 bg-slate-950 text-slate-100" : "border-gray-100 bg-white"}`}>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
         <div className="text-center mb-12">
-          <h3 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h3>
+          <h3 className={`text-3xl md:text-4xl font-bold mb-4 ${isDark ? "text-white" : "text-gray-900"}`}>Frequently Asked Questions</h3>
           <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full mb-4"></div>
-          <p className="text-gray-600">
+          <p className={isDark ? "text-slate-400" : "text-gray-600"}>
             Got questions? Here are answers to some of the most common things clients ask before starting a project.
           </p>
         </div>
@@ -53,22 +54,26 @@ export default function FAQ() {
           {faqs.map((faq, index) => {
             const isOpen = openIndex === index;
             return (
-              <div 
+              <div
                 key={index}
-                className="border border-gray-200 rounded-2xl overflow-hidden transition-all bg-gray-50/50 hover:border-blue-300"
+                className={`rounded-2xl border overflow-hidden transition-all ${isDark ? "border-slate-800 bg-slate-900/60 hover:border-blue-500/50" : "border-gray-200 bg-gray-50/50 hover:border-blue-300"}`}
               >
                 <button
+                  type="button"
                   onClick={() => toggleFAQ(index)}
-                  className="w-full px-6 py-4 text-left font-semibold text-gray-900 flex justify-between items-center gap-4 focus:outline-none"
+                  aria-expanded={isOpen}
+                  aria-controls={`service-faq-answer-${index}`}
+                  id={`service-faq-question-${index}`}
+                  className={`w-full px-6 py-4 text-left font-semibold flex justify-between items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${isDark ? "text-white" : "text-gray-900"}`}
                 >
                   <span>{faq.question}</span>
-                  <span className={`w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-blue-600 transition-transform duration-300 shrink-0 ${isOpen ? 'rotate-180 bg-blue-50 border-blue-200' : ''}`}>
+                  <span aria-hidden="true" className={`w-8 h-8 rounded-full border flex items-center justify-center text-blue-500 transition-transform duration-300 shrink-0 ${isDark ? "border-slate-700 bg-slate-950" : "border-gray-200 bg-white"} ${isOpen ? "rotate-180" : ""}`}>
                     ↓
                   </span>
                 </button>
                 
                 {isOpen && (
-                  <div className="px-6 pb-5 text-gray-600 text-sm leading-relaxed border-t border-gray-100 pt-3 animate-fadeIn">
+                  <div id={`service-faq-answer-${index}`} role="region" aria-labelledby={`service-faq-question-${index}`} className={`px-6 pb-5 text-sm leading-relaxed border-t pt-3 animate-fadeIn ${isDark ? "border-slate-800 text-slate-300" : "border-gray-100 text-gray-600"}`}>
                     {faq.answer}
                   </div>
                 )}
