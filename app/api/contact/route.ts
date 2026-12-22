@@ -1,25 +1,57 @@
-﻿import { NextResponse } from "next/server";
-import { adminDb } from "@/lib/firebase-admin";
-import { FieldValue } from "firebase-admin/firestore";
+import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
 export const runtime = "nodejs";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const recipient = "mohsinshahzad4142@gmail.com";
+const rateLimitWindowMs = 15 * 60 * 1000;
+const rateLimitMax = 5;
+const submissionsByIp = new Map<string, number[]>();
 
-export async function POST(req: Request) {
+function rateLimit(ip: string, now: number) {
+  const recent = (submissionsByIp.get(ip) ?? []).filter(
+    (timestamp) => now - timestamp < rateLimitWindowMs,
+  );
+
+  if (recent.length >= rateLimitMax) {
+    submissionsByIp.set(ip, recent);
+    return false;
+  }
+
+  recent.push(now);
+  submissionsByIp.set(ip, recent);
+  return true;
+}
+
+function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+export async function POST(request: Request) {
   try {
-    const { name, email, message, honeypot } = await req.json();
-
-    // Honeypot protection
-    if (honeypot) {
-      return NextResponse.json(
-        { error: "Spam detected." },
-        { status: 403 }
-      );
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
-    // Required fields
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+
+    const { name, email, message, honeypot } = body as Record<string, unknown>;
+
+    // Treat a filled honeypot like a successful submission without storing or notifying.
+    if (typeof honeypot === "string" && honeypot.trim()) {
+      return NextResponse.json({ success: true, message: "Your message has been received." });
+    }
+
     if (
       typeof name !== "string" ||
       typeof email !== "string" ||
@@ -29,78 +61,112 @@ export async function POST(req: Request) {
       !message.trim()
     ) {
       return NextResponse.json(
-        { error: "Name, email and message are required." },
-        { status: 400 }
+        { error: "Name, email, and message are required." },
+        { status: 400 },
       );
     }
 
     const cleanName = name.trim();
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
     const cleanMessage = message.trim();
 
-    // Length validation
     if (
       cleanName.length > 100 ||
-      cleanEmail.length > 150 ||
+      cleanEmail.length > 254 ||
+      !isValidEmail(cleanEmail) ||
       cleanMessage.length > 2000
     ) {
       return NextResponse.json(
-        { error: "Input exceeds maximum length." },
-        { status: 400 }
+        { error: "Please check your details and try again." },
+        { status: 400 },
       );
     }
 
-    // Save message using Firebase Admin SDK (server-side)
-    const docRef = await adminDb.collection("messages").add({
-      name: cleanName,
-      email: cleanEmail,
-      message: cleanMessage,
-      status: "New",
-      createdAt: FieldValue.serverTimestamp(),
-    });
-
-    console.log("Contact message saved:", docRef.id);
-
-    // Email notification
-    if (process.env.RESEND_API_KEY) {
-      try {
-        await resend.emails.send({
-          from: "Portfolio Contact <onboarding@resend.dev>",
-          to: "mohsinshahzad4142@gmail.com",
-          subject: `New Portfolio Lead from ${cleanName}`,
-          text: `Name: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}`,
-        });
-      } catch (emailError) {
-        console.error("Email Error:", emailError);
-      }
+    const ip = request.headers.get("x-real-ip") ?? "unknown";
+    const now = Date.now();
+    if (!rateLimit(ip, now)) {
+      return NextResponse.json(
+        { error: "Too many messages. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(Math.ceil(rateLimitWindowMs / 1000)) } },
+      );
     }
 
-    // WhatsApp notification
-    if (process.env.WHATSAPP_API_KEY) {
-      try {
-        const whatsappMessage =
-          `New Portfolio Lead!\n\nName: ${cleanName}\nEmail: ${cleanEmail}\nMessage: ${cleanMessage}`;
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      return NextResponse.json(
+        { error: "Contact storage is not configured yet. Please try again later." },
+        { status: 503 },
+      );
+    }
 
-        const whatsappUrl =
-          `https://api.callmebot.com/whatsapp.php?phone=923464301992&text=${encodeURIComponent(whatsappMessage)}&apikey=${process.env.WHATSAPP_API_KEY}`;
+    const supabaseOrigin = new URL(supabaseUrl);
+    if (supabaseOrigin.protocol !== "https:") {
+      return NextResponse.json({ error: "Contact storage is not configured securely." }, { status: 503 });
+    }
 
-        await fetch(whatsappUrl);
-      } catch (whatsappError) {
-        console.error("WhatsApp Error:", whatsappError);
-      }
+    const saveResponse = await fetch(`${supabaseOrigin.origin}/rest/v1/contact_messages`, {
+      method: "POST",
+      headers: {
+        apikey: supabaseServiceRoleKey,
+        Authorization: `Bearer ${supabaseServiceRoleKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        name: cleanName,
+        email: cleanEmail,
+        message: cleanMessage,
+        status: "New",
+      }),
+      cache: "no-store",
+    });
+
+    if (!saveResponse.ok) {
+      console.error("Supabase contact insert failed with status:", saveResponse.status);
+      return NextResponse.json(
+        { error: "Unable to save your message right now. Please try again later." },
+        { status: 502 },
+      );
+    }
+
+    const resendApiKey = process.env.RESEND_API_KEY;
+    if (!resendApiKey) {
+      console.error("Contact message saved, but email notification is not configured.");
+      return NextResponse.json({
+        success: true,
+        message: "Your message was saved, but the email notification could not be sent.",
+        notificationSent: false,
+      });
+    }
+
+    const { error: emailError } = await new Resend(resendApiKey).emails.send({
+      from: "Portfolio Contact <onboarding@resend.dev>",
+      to: recipient,
+      replyTo: cleanEmail,
+      subject: `New Portfolio Message from ${cleanName}`,
+      text: `Name: ${cleanName}\nEmail: ${cleanEmail}\n\nMessage:\n${cleanMessage}`,
+    });
+
+    if (emailError) {
+      console.error("Contact notification email failed:", emailError.message);
+      return NextResponse.json({
+        success: true,
+        message: "Your message was saved, but the email notification could not be sent.",
+        notificationSent: false,
+      });
     }
 
     return NextResponse.json({
       success: true,
-      message: "Your message has been received!",
-      id: docRef.id,
+      message: "Your message has been received. Thank you for reaching out!",
+      notificationSent: true,
     });
   } catch (error) {
-    console.error("Contact Route Error:", error);
-
+    console.error("Contact route failed:", error);
     return NextResponse.json(
-      { error: "Server error. Please try again." },
-      { status: 500 }
+      { error: "Server error. Please try again later." },
+      { status: 500 },
     );
   }
 }

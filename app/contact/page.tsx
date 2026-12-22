@@ -1,5 +1,8 @@
 "use client";
 
+"use client";
+
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Mail, Phone, MessageSquare, Download, MapPin, Send, ExternalLink, QrCode } from "lucide-react";
@@ -20,6 +23,44 @@ const freelanceProfiles = [
 ];
 
 export default function ContactPage() {
+  const [status, setStatus] = useState<{ type: "success" | "error" | null; message: string }>({ type: null, message: "" });
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setStatus({ type: null, message: "" });
+
+    const form = event.currentTarget;
+    const values = new FormData(form);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.get("name"),
+          email: values.get("email"),
+          message: values.get("message"),
+          honeypot: values.get("website"),
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        setStatus({ type: "error", message: data.error || "Unable to send your message. Please try again." });
+        return;
+      }
+
+      setStatus({ type: "success", message: data.message || "Your message has been received." });
+      form.reset();
+    } catch {
+      setStatus({ type: "error", message: "Network error. Please check your connection and try again." });
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-5xl mx-auto space-y-12">
       <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors">
@@ -119,52 +160,32 @@ export default function ContactPage() {
           {/* Direct Message Form */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-xl space-y-6">
             <h2 className="text-lg font-bold text-white">Send a Direct Message</h2>
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const values = new FormData(form);
-
-              try {
-                const response = await fetch("/api/contact", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    name: values.get("name"),
-                    email: values.get("email"),
-                    message: values.get("message")
-                  })
-                });
-
-                const data = await response.json();
-
-                if (!response.ok || !data.success) {
-                  alert(data.error || "Unable to send your message. Please try again.");
-                  return;
-                }
-
-                alert(data.message || "Message sent successfully!");
-                form.reset();
-              } catch (error) {
-                console.error("Contact submission error:", error);
-                alert("Network error. Please try again.");
-              }
-            }} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                <label htmlFor="contact-website">Leave this field empty</label>
+                <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Your Name</label>
-                  <input type="text" name="name" required placeholder="John Doe" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+                  <label htmlFor="contact-name" className="text-xs font-semibold text-slate-300">Your Name</label>
+                  <input id="contact-name" type="text" name="name" required maxLength={100} autoComplete="name" placeholder="John Doe" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Your Email</label>
-                  <input type="email" name="email" required placeholder="john@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+                  <label htmlFor="contact-email" className="text-xs font-semibold text-slate-300">Your Email</label>
+                  <input id="contact-email" type="email" name="email" required maxLength={254} autoComplete="email" placeholder="john@example.com" className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500" />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">Project Details / Message</label>
-                <textarea name="message" rows={4} required placeholder="Describe your project or requirement..." className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 resize-none"></textarea>
+                <label htmlFor="contact-message" className="text-xs font-semibold text-slate-300">Project Details / Message</label>
+                <textarea id="contact-message" name="message" rows={4} required maxLength={2000} placeholder="Describe your project or requirement..." className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 resize-none"></textarea>
               </div>
-              <button type="submit" className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-lg shadow-blue-600/20">
-                <Send size={14} /> Send Message
+              {status.message && (
+                <p role="status" aria-live="polite" className={`rounded-xl p-3 text-sm ${status.type === "success" ? "bg-emerald-950 text-emerald-200" : "bg-red-950 text-red-200"}`}>
+                  {status.message}
+                </p>
+              )}
+              <button type="submit" disabled={loading} className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-lg shadow-blue-600/20 disabled:cursor-not-allowed disabled:opacity-60">
+                <Send size={14} /> {loading ? "Sending..." : "Send Message"}
               </button>
             </form>
           </div>
