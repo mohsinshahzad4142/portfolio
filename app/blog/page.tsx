@@ -153,7 +153,7 @@ export default async function BlogPage() {
               const image = optimizeCloudinaryImageUrl(blog.image || blog.coverImage);
               const tags = Array.isArray(blog.tags)
                 ? blog.tags.join("  ")
-                : blog.tags || "Technology";
+                : blog.tags || "";
 
               return (
                 <article

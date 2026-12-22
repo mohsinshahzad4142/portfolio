@@ -34,6 +34,46 @@ const MESSAGE_COLLECTIONS = [
   "inquiries",
 ] as const;
 
+function validateBlogData(data: Record<string, unknown>, requireTitle: boolean): string | null {
+  const stringLimits: Record<string, number> = {
+    title: 180,
+    slug: 180,
+    excerpt: 600,
+    content: 100000,
+    seoTitle: 70,
+    seoDescription: 200,
+  };
+
+  for (const [field, limit] of Object.entries(stringLimits)) {
+    const value = data[field];
+    if (value === undefined && !requireTitle) continue;
+    if (value !== undefined && (typeof value !== "string" || value.length > limit)) {
+      return `${field} must be text no longer than ${limit} characters.`;
+    }
+  }
+
+  if (requireTitle && (typeof data.title !== "string" || !data.title.trim())) {
+    return "Blog title is required.";
+  }
+  if (data.published !== undefined && typeof data.published !== "boolean") {
+    return "Published must be a boolean.";
+  }
+  if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.length > 20 || data.tags.some((tag) => typeof tag !== "string" || tag.length > 40))) {
+    return "Tags must be an array of up to 20 values, each no longer than 40 characters.";
+  }
+  for (const field of ["image", "coverImage"] as const) {
+    const value = data[field];
+    if (value === undefined || value === "") continue;
+    if (typeof value !== "string" || value.length > 2048) return `${field} must be a valid HTTPS URL.`;
+    try {
+      if (new URL(value).protocol !== "https:") return `${field} must be a valid HTTPS URL.`;
+    } catch {
+      return `${field} must be a valid HTTPS URL.`;
+    }
+  }
+  return null;
+}
+
 function parseServiceData(value: Record<string, unknown>, requireTitle: boolean): DocumentData | null {
   const allowedFields = [
     "title", "slug", "category", "price", "description", "delivery", "revisions", "includes",
@@ -221,16 +261,19 @@ export async function POST(request: Request) {
           );
         }
 
+        const safeFields = ["title", "slug", "image", "coverImage", "tags", "excerpt", "content", "published", "seoTitle", "seoDescription"];
         safeData = Object.fromEntries(
-          Object.entries(data).filter(([key]) =>
-            ["title", "slug", "image", "tags", "excerpt", "content", "published"].includes(key)
-          )
+          Object.entries(data).filter(([key]) => safeFields.includes(key))
         );
         safeData.title = title;
         safeData.slug =
           typeof data.slug === "string" && slugify(data.slug)
             ? slugify(data.slug)
             : slugify(title);
+        const validationError = validateBlogData(safeData, true);
+        if (validationError) {
+          return NextResponse.json({ error: validationError }, { status: 400 });
+        }
         safeData.createdAt = new Date().toISOString();
       } else {
         const title = typeof data.title === "string" ? data.title.trim() : "";
@@ -463,7 +506,7 @@ export async function PATCH(request: Request) {
       }
 
       const allowedFields: string[] = collectionName === "blogs"
-        ? ["title", "slug", "image", "tags", "excerpt", "content", "published"]
+        ? ["title", "slug", "image", "coverImage", "tags", "excerpt", "content", "published", "seoTitle", "seoDescription"]
         : [
             "title", "slug", "category", "description", "image", "screenshots", "status",
             "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
@@ -495,14 +538,9 @@ export async function PATCH(request: Request) {
           safeData.slug = slugify(source);
         }
 
-        if (
-          safeData.published !== undefined &&
-          typeof safeData.published !== "boolean"
-        ) {
-          return NextResponse.json(
-            { error: "Published must be a boolean." },
-            { status: 400 }
-          );
+        const validationError = validateBlogData(safeData, false);
+        if (validationError) {
+          return NextResponse.json({ error: validationError }, { status: 400 });
         }
       }
 

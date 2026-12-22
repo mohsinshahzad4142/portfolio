@@ -14,6 +14,8 @@ interface BlogPost {
   tags?: string[] | string;
   createdAt: unknown;
   coverImage?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 function parseBlogDate(value: unknown): Date | null {
@@ -73,21 +75,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
 
     const rawDescription =
-      post.excerpt || post.content || "Read the latest article by Muhammad Mohsin Shahzad.";
+      (typeof post.seoDescription === "string" && post.seoDescription.trim()) ||
+      post.excerpt || post.content || "";
 
     const description = rawDescription
       .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 160);
+      .slice(0, 200);
 
     const title = post.title?.trim() || "Article";
     const metadataTitle =
-      title === "Building Modern Web Applications in 2026: Full Stack Development Guide"
-        ? "Modern Web App Development in 2026 | Full Stack Guide"
-        : title.length <= 30
-          ? `${title} | Muhammad Mohsin Shahzad`
-          : title;
+      (typeof post.seoTitle === "string" && post.seoTitle.trim()) ||
+      `${title} | Muhammad Mohsin Shahzad`;
     const canonical =
       `https://mohsinshahzad.vercel.app/blog/${encodeURIComponent(slug)}`;
 
@@ -151,11 +151,14 @@ export default async function BlogPostPage({ params }: Props) {
     notFound();
   }
 
-  const articleDescription = (post.excerpt || post.content || "Read the latest article by Muhammad Mohsin Shahzad.")
+  const articleDescription = (
+    (typeof post.seoDescription === "string" && post.seoDescription.trim()) ||
+    post.excerpt || post.content || ""
+  )
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 160);
+    .slice(0, 200);
 
   const publishedDate = parseBlogDate(post.createdAt);
 

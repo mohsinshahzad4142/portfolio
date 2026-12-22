@@ -160,6 +160,8 @@ export default function AdminDashboard() {
   const [blogTags, setBlogTags] = useState("");
   const [blogExcerpt, setBlogExcerpt] = useState("");
   const [blogContent, setBlogContent] = useState("");
+  const [blogSeoTitle, setBlogSeoTitle] = useState("");
+  const [blogSeoDescription, setBlogSeoDescription] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(true);
 
   // Project / Case Study Form Fields
@@ -409,6 +411,8 @@ export default function AdminDashboard() {
     setBlogTags("");
     setBlogExcerpt("");
     setBlogContent("");
+    setBlogSeoTitle("");
+    setBlogSeoDescription("");
     setPublishImmediately(true);
     setShowBlogForm(false);
   };
@@ -422,6 +426,8 @@ export default function AdminDashboard() {
     setBlogTags(Array.isArray(blog.tags) ? blog.tags.join(", ") : sanitizeVal(blog.tags));
     setBlogExcerpt(sanitizeVal(blog.excerpt));
     setBlogContent(sanitizeVal(blog.content));
+    setBlogSeoTitle(sanitizeVal(blog.seoTitle));
+    setBlogSeoDescription(sanitizeVal(blog.seoDescription));
     setPublishImmediately(blog.published === true);
     setShowBlogForm(true);
     setBlogView("blogs");
@@ -439,10 +445,12 @@ export default function AdminDashboard() {
       const blogData = {
         title: blogTitle.trim(),
         slug: blogSlug.trim() || blogTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-        image: blogImageUrl || "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+        image: blogImageUrl,
         tags: blogTags.split(",").map((tag) => tag.trim()).filter(Boolean),
         excerpt: blogExcerpt,
         content: blogContent,
+        seoTitle: blogSeoTitle.trim(),
+        seoDescription: blogSeoDescription.trim(),
         published: publishImmediately
       };
 
@@ -970,6 +978,7 @@ export default function AdminDashboard() {
           <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-2">Admin Master Control</h1>
         </div>
         <div className="flex items-center gap-3">
+          <Link href="/admin/blogs" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Blog library</Link>
           <Link href="/admin/services" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Services</Link>
           <Link href="/admin/orders" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Bookings</Link>
           <Link href="/" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Back to Website</Link>
@@ -1143,9 +1152,15 @@ export default function AdminDashboard() {
 
                 <input type="text" placeholder="Tags (comma separated, e.g. #Next.js, #React, #Python)" value={blogTags} onChange={(e) => setBlogTags(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
                 
-                <textarea placeholder="Short Excerpt (Card Summary)" value={blogExcerpt} onChange={(e) => setBlogExcerpt(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white h-16" />
+                <textarea placeholder="Short Excerpt (Card Summary)" value={blogExcerpt} onChange={(e) => setBlogExcerpt(e.target.value)} maxLength={600} className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white h-16" />
 
-                <textarea placeholder="Full Article Content (Markdown / HTML / Text)" value={blogContent} onChange={(e) => setBlogContent(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-28" />
+                <textarea placeholder="Full Article Content (Markdown / HTML / Text)" value={blogContent} onChange={(e) => setBlogContent(e.target.value)} maxLength={100000} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-28" />
+
+                <fieldset className="space-y-3 border border-slate-800 p-4 rounded-xl">
+                  <legend className="px-2 font-semibold text-slate-300">Search & social metadata</legend>
+                  <input type="text" placeholder="SEO Title (up to 70 characters)" value={blogSeoTitle} onChange={(e) => setBlogSeoTitle(e.target.value)} maxLength={70} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
+                  <textarea placeholder="Meta description (up to 200 characters)" value={blogSeoDescription} onChange={(e) => setBlogSeoDescription(e.target.value)} maxLength={200} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
+                </fieldset>
 
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={publishImmediately} onChange={(e) => setPublishImmediately(e.target.checked)} className="rounded bg-slate-900 border-slate-800 text-blue-600" />
