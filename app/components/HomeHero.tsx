@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, BriefcaseBusiness, Code2, Download, Heart, MapPin, Sparkles } from "lucide-react";
+import GalaxyBackground from "@/app/components/GalaxyBackground";
 
 type HomeHeroProps = {
   hasLikedPortfolio: boolean;
@@ -10,6 +11,7 @@ type HomeHeroProps = {
 export default function HomeHero({ hasLikedPortfolio, onLike }: HomeHeroProps) {
   return (
     <section id="home" className="relative mx-auto grid min-h-[620px] max-w-6xl items-center gap-10 overflow-hidden rounded-[2rem] border border-home-surface bg-home-bg px-6 py-14 sm:px-10 md:min-h-[660px] md:grid-cols-[1.15fr_0.85fr] md:px-14 md:py-16 xl:gap-12">
+      <GalaxyBackground />
       <div className="relative z-10 space-y-7">
         <div className="inline-flex items-center gap-2 rounded-full border border-home-accent/25 bg-home-surface px-4 py-2 text-xs font-medium text-home-muted">
           <span className="h-2 w-2 rounded-full bg-home-accent" />

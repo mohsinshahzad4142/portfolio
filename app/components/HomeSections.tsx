@@ -87,7 +87,7 @@ export function HomeServices() {
       <SectionHeading eyebrow="What I do" title="Services built around your product" description="From a first release to a focused improvement, I build and refine modern web products." />
       <div className="grid gap-4 md:grid-cols-3">
         {services.map(({ title, description, href, icon: Icon }) => (
-          <Link key={title} href={href} className="group flex min-h-64 flex-col justify-between rounded-3xl border border-home-surface bg-home-surface/45 p-6 transition hover:-translate-y-1 hover:border-home-accent/50 hover:bg-home-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
+          <Link key={title} href={href} data-visual-card data-reveal className="group flex min-h-64 flex-col justify-between rounded-3xl border border-home-surface bg-home-surface/45 p-6 transition hover:-translate-y-1 hover:border-home-accent/50 hover:bg-home-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
             <div>
               <span className="mb-8 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-home-accent/20 bg-home-accent/10 text-home-accent">
                 <Icon size={21} aria-hidden="true" />
@@ -102,7 +102,7 @@ export function HomeServices() {
         ))}
       </div>
 
-      <div id="about" className="mt-16 grid gap-8 rounded-3xl border border-home-surface bg-home-surface/30 p-6 sm:p-8 md:grid-cols-[0.85fr_1.15fr] md:items-center">
+      <div id="about" data-visual-card data-reveal className="mt-16 grid gap-8 rounded-3xl border border-home-surface bg-home-surface/30 p-6 sm:p-8 md:grid-cols-[0.85fr_1.15fr] md:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-home-accent">A little about me</p>
           <h3 className="mt-3 text-2xl font-semibold tracking-tight text-home-text">Fast, thoughtful, full-stack work.</h3>
@@ -131,7 +131,7 @@ export function HomeServices() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {credentials.map((credential) => (
-            <div key={credential.title} className="rounded-2xl border border-home-surface bg-home-surface/35 p-4">
+            <div key={credential.title} data-visual-card data-reveal className="rounded-2xl border border-home-surface bg-home-surface/35 p-4">
               <ShieldCheck size={17} className="mb-4 text-home-accent" aria-hidden="true" />
               <h4 className="text-sm font-medium leading-snug text-home-text">{credential.title}</h4>
               <p className="mt-2 text-xs text-home-muted">{credential.issuer}</p>
@@ -157,7 +157,7 @@ export function HomeProjects({ projects, onLike }: { projects: HomeProject[]; on
 
         <div className="grid gap-5 md:grid-cols-2">
           {projects.map((project) => (
-            <article key={project.id} className="group flex min-h-full flex-col overflow-hidden rounded-3xl border border-home-surface bg-home-bg transition hover:border-home-accent/40">
+            <article key={project.id} data-visual-card data-reveal className="group flex min-h-full flex-col overflow-hidden rounded-3xl border border-home-surface bg-home-bg transition hover:border-home-accent/40">
               {project.image ? (
                 <div className="aspect-[16/8] overflow-hidden border-b border-home-surface bg-home-surface">
                   <Image src={project.image} alt={`${project.title} project preview`} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />
@@ -194,13 +194,13 @@ export function HomeResources() {
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-8">
       <SectionHeading eyebrow="Free developer resources" title="Tools for your website" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/tools/audit" className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50">
+        <Link href="/tools/audit" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50">
           <Search size={20} className="text-home-accent" aria-hidden="true" />
           <h3 className="mt-5 text-lg font-semibold text-home-text">AI SEO Audit Tool</h3>
           <p className="mt-2 text-sm leading-relaxed text-home-muted">Analyze technical SEO bottlenecks, speed score, and schema readiness in seconds.</p>
           <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">Run free audit <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
         </Link>
-        <Link href="/tools/calculator" className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50">
+        <Link href="/tools/calculator" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50">
           <Calculator size={20} className="text-home-accent" aria-hidden="true" />
           <h3 className="mt-5 text-lg font-semibold text-home-text">ROI &amp; Growth Calculator</h3>
           <p className="mt-2 text-sm leading-relaxed text-home-muted">Estimate revenue boost and growth impact of upgrading to a high-speed web application.</p>
@@ -217,7 +217,7 @@ export function HomeFAQ() {
       <SectionHeading eyebrow="A few answers" title="Frequently asked questions" description="Everything you need to know before starting a project." />
       <div className="space-y-3">
         {faqs.map((faq, index) => (
-          <details key={faq.question} open={index === 0} className="group rounded-2xl border border-home-surface bg-home-surface/40 px-5 py-1 open:border-home-accent/35">
+          <details key={faq.question} open={index === 0} data-visual-card data-reveal className="group rounded-2xl border border-home-surface bg-home-surface/40 px-5 py-1 open:border-home-accent/35">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-4 text-sm font-medium text-home-text marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
               {faq.question}
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-home-surface text-home-accent transition group-open:rotate-45" aria-hidden="true">+</span>
