@@ -13,6 +13,7 @@ const READ_COLLECTIONS = [
   "reviews",
   "blogs",
   "orders",
+  "services",
 ] as const;
 
 const DELETE_COLLECTIONS = [
@@ -24,6 +25,7 @@ const DELETE_COLLECTIONS = [
   "projects",
   "reviews",
   "orders",
+  "services",
 ] as const;
 
 const MESSAGE_COLLECTIONS = [
@@ -31,6 +33,36 @@ const MESSAGE_COLLECTIONS = [
   "contacts",
   "inquiries",
 ] as const;
+
+function parseServiceData(value: Record<string, unknown>, requireTitle: boolean): DocumentData | null {
+  const allowedFields = [
+    "title", "slug", "category", "price", "description", "delivery", "revisions", "includes",
+  ];
+  const data = Object.fromEntries(
+    Object.entries(value).filter(([key]) => allowedFields.includes(key))
+  );
+
+  if (requireTitle && (typeof data.title !== "string" || !data.title.trim())) return null;
+  if (data.title !== undefined && (typeof data.title !== "string" || !data.title.trim() || data.title.length > 160)) return null;
+  if (data.slug !== undefined && (typeof data.slug !== "string" || data.slug.length > 180)) return null;
+  if (data.category !== undefined && (typeof data.category !== "string" || data.category.length > 100)) return null;
+  if (data.price !== undefined && (typeof data.price !== "string" || data.price.length > 80)) return null;
+  if (data.description !== undefined && (typeof data.description !== "string" || data.description.length > 5000)) return null;
+  if (data.delivery !== undefined && (typeof data.delivery !== "string" || data.delivery.length > 100)) return null;
+  if (data.revisions !== undefined && (typeof data.revisions !== "string" || data.revisions.length > 100)) return null;
+  if (data.includes !== undefined && (
+    !Array.isArray(data.includes) ||
+    data.includes.length > 30 ||
+    data.includes.some((item) => typeof item !== "string" || item.length > 160)
+  )) return null;
+
+  return data;
+}
+
+function isSameOriginMutation(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  return Boolean(origin && origin === new URL(request.url).origin);
+}
 
 function parseScreenshotUrls(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length > 12) return null;
@@ -60,7 +92,10 @@ async function isAdminAuthenticated() {
 export async function GET() {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
     }
 
     const results = await Promise.all(
@@ -80,7 +115,10 @@ export async function GET() {
       })
     );
 
-    return NextResponse.json({ collections: results });
+    return NextResponse.json(
+      { collections: results },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     console.error("Admin data fetch error:", error);
     return NextResponse.json(
@@ -93,14 +131,20 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
     const body = await request.json();
     const { collection: collectionName, data } = body ?? {};
 
     if (
-      !["blogs", "projects", "crm_leads"].includes(collectionName) ||
+      !["blogs", "projects", "crm_leads", "services"].includes(collectionName) ||
       !data ||
       typeof data !== "object" ||
       Array.isArray(data)
@@ -142,6 +186,24 @@ export async function POST(request: Request) {
         value,
         email,
         notes,
+        createdAt: new Date().toISOString(),
+      };
+    } else if (collectionName === "services") {
+      const serviceData = parseServiceData(data, true);
+      if (!serviceData) {
+        return NextResponse.json(
+          { error: "Invalid service details." },
+          { status: 400 }
+        );
+      }
+      const title = String(serviceData.title).trim();
+      const slugify = (value: string) =>
+        value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      safeData = {
+        ...serviceData,
+        slug: typeof serviceData.slug === "string" && slugify(serviceData.slug)
+          ? slugify(serviceData.slug)
+          : slugify(title),
         createdAt: new Date().toISOString(),
       };
     } else {
@@ -238,7 +300,13 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
     const body = await request.json();
@@ -358,6 +426,31 @@ export async function PATCH(request: Request) {
         collection: "crm_leads",
         updated: safeData,
       });
+    }
+
+    if (collectionName === "services") {
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return NextResponse.json({ error: "Invalid service data." }, { status: 400 });
+      }
+
+      const safeData = parseServiceData(data, false);
+      if (!safeData || Object.keys(safeData).length === 0) {
+        return NextResponse.json({ error: "No valid service fields provided." }, { status: 400 });
+      }
+
+      if (typeof safeData.slug === "string") {
+        safeData.slug = safeData.slug.toLowerCase().trim()
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      }
+
+      const document = adminDb.collection("services").doc(id);
+      const snapshot = await document.get();
+      if (!snapshot.exists) {
+        return NextResponse.json({ error: "Service not found." }, { status: 404 });
+      }
+
+      await document.update(safeData);
+      return NextResponse.json({ success: true, id, collection: "services", updated: safeData });
     }
 
     // Blog and Case Study updates
@@ -577,7 +670,13 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     if (!(await isAdminAuthenticated())) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    if (!isSameOriginMutation(request)) {
+      return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
     }
 
     const body = await request.json();
