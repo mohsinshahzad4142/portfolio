@@ -51,26 +51,26 @@ export default function HomeHero({ hasLikedPortfolio, onLike }: HomeHeroProps) {
 
       <div className="relative mx-auto w-full max-w-[390px] md:ml-auto">
         <div className="pointer-events-none absolute inset-8 rounded-full bg-home-accent/20 blur-3xl" aria-hidden="true" />
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] border border-home-surface bg-home-surface shadow-2xl shadow-home-accent/10">
+        <div className="relative aspect-[3/4] overflow-hidden rounded-[1.75rem] border border-home-surface bg-home-surface shadow-2xl shadow-home-accent/10">
           <Image
             src="/mohsin2.webp"
             alt="Muhammad Mohsin Shahzad"
             fill
             priority
             sizes="(max-width: 768px) 80vw, 390px"
-            className="object-cover object-top"
+            className="object-cover object-center"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-home-bg/70 via-transparent to-transparent" aria-hidden="true" />
         </div>
 
-        <div className="absolute -left-4 top-10 flex max-w-[190px] items-center gap-3 rounded-2xl border border-home-surface bg-home-bg/95 px-4 py-3 shadow-xl backdrop-blur sm:-left-10">
+        <div className="absolute -left-4 -top-8 flex max-w-[190px] items-center gap-3 rounded-2xl border border-home-surface bg-home-bg/95 px-4 py-3 shadow-xl backdrop-blur sm:-left-10">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-home-accent/15 text-home-accent">
             <Code2 size={18} aria-hidden="true" />
           </span>
           <span className="text-xs leading-relaxed text-home-text">Next.js · React · TypeScript</span>
         </div>
 
-        <div className="absolute -right-2 top-1/4 flex max-w-[176px] items-center gap-3 rounded-2xl border border-home-surface bg-home-bg/95 px-4 py-3 shadow-xl backdrop-blur sm:-right-9">
+        <div className="absolute -right-2 -top-8 flex max-w-[176px] items-center gap-3 rounded-2xl border border-home-surface bg-home-bg/95 px-4 py-3 shadow-xl backdrop-blur sm:-right-9">
           <span className="text-xs leading-relaxed text-home-text">Python · FastAPI · AI</span>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-home-accent/15 text-home-accent">
             <Sparkles size={18} aria-hidden="true" />
