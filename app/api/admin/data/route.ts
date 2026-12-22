@@ -32,6 +32,25 @@ const MESSAGE_COLLECTIONS = [
   "inquiries",
 ] as const;
 
+function parseScreenshotUrls(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > 12) return null;
+
+  const urls: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || item.length > 2048) return null;
+
+    try {
+      const url = new URL(item);
+      if (url.protocol !== "https:") return null;
+      urls.push(url.toString());
+    } catch {
+      return null;
+    }
+  }
+
+  return [...new Set(urls)];
+}
+
 async function isAdminAuthenticated() {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
@@ -169,7 +188,7 @@ export async function POST(request: Request) {
         safeData = Object.fromEntries(
           Object.entries(data).filter(([key]) =>
             [
-              "title", "slug", "category", "description", "image", "status",
+              "title", "slug", "category", "description", "image", "screenshots", "status",
               "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
             ].includes(key)
           )
@@ -181,6 +200,17 @@ export async function POST(request: Request) {
             ? slugify(data.slug)
             : slugify(title);
         safeData.createdAt = new Date().toISOString();
+      }
+
+      if (collectionName === "projects" && Object.hasOwn(data, "screenshots")) {
+        const screenshots = parseScreenshotUrls(data.screenshots);
+        if (!screenshots) {
+          return NextResponse.json(
+            { error: "Screenshots must be HTTPS URLs (up to 12)." },
+            { status: 400 }
+          );
+        }
+        safeData.screenshots = screenshots;
       }
 
       if (Object.keys(safeData).length === 0) {
@@ -342,7 +372,7 @@ export async function PATCH(request: Request) {
       const allowedFields: string[] = collectionName === "blogs"
         ? ["title", "slug", "image", "tags", "excerpt", "content", "published"]
         : [
-            "title", "slug", "category", "description", "image", "status",
+            "title", "slug", "category", "description", "image", "screenshots", "status",
             "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
           ];
 
@@ -381,6 +411,17 @@ export async function PATCH(request: Request) {
             { status: 400 }
           );
         }
+      }
+
+      if (collectionName === "projects" && Object.hasOwn(safeData, "screenshots")) {
+        const screenshots = parseScreenshotUrls(safeData.screenshots);
+        if (!screenshots) {
+          return NextResponse.json(
+            { error: "Screenshots must be HTTPS URLs (up to 12)." },
+            { status: 400 }
+          );
+        }
+        safeData.screenshots = screenshots;
       }
 
       if (Object.keys(safeData).length === 0) {

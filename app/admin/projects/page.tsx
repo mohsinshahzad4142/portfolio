@@ -9,6 +9,7 @@ export default function AdminProjects() {
   const [category, setCategory] = useState("SaaS Web Apps");
   const [description, setDescription] = useState("");
   const [projectImage, setProjectImage] = useState("");
+  const [screenshots, setScreenshots] = useState("");
   const [status, setStatus] = useState("🟢 Live");
   const [liveUrl, setLiveUrl] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
@@ -51,7 +52,8 @@ export default function AdminProjects() {
         title,
         category,
         description,
-        image: projectImage || "https://images.unsplash.com/photo-1551288049-bebda4e38f71",
+        image: projectImage,
+        screenshots: screenshots.split(/\r?\n/).map((url) => url.trim()).filter(Boolean),
         status,
         liveUrl,
         githubUrl,
@@ -82,6 +84,7 @@ export default function AdminProjects() {
       setTitle("");
       setDescription("");
       setProjectImage("");
+      setScreenshots("");
       setLiveUrl("");
       setGithubUrl("");
       setTags("");
@@ -142,6 +145,12 @@ export default function AdminProjects() {
                   <Upload size={14} /> Cloudinary Upload
                 </button>
               </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-slate-300 font-bold">Case Study Screenshots (HTTPS URLs, one per line)</label>
+              <textarea rows={3} placeholder="https://..." value={screenshots} onChange={(e) => setScreenshots(e.target.value)} className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-cyan-500" />
+              <p className="text-slate-500">Up to 12 screenshot URLs. This field is optional.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
