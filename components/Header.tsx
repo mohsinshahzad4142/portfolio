@@ -3,13 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import SiteExperienceControls from "@/components/SiteExperienceControls";
 
 export default function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "About", href: isHome ? "#about" : "/about" },
@@ -35,7 +33,7 @@ export default function Header() {
             <Image src="/mohsin2.webp" alt="Mohsin Shahzad" fill sizes="36px" className="object-cover" />
           </span>
           <span className="flex flex-col text-left">
-            <span className={isHome ? "text-sm font-semibold leading-tight tracking-tight text-home-text transition group-hover:text-home-accent" : "text-sm font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-blue-400 md:text-base"}>Mohsin Shahzad</span>
+            <span className={isHome ? "whitespace-nowrap text-sm font-semibold leading-tight tracking-tight text-home-text transition group-hover:text-home-accent" : "whitespace-nowrap text-sm font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-blue-400 md:text-base"}>Mohsin Shahzad</span>
             <span className={isHome ? "hidden text-[10px] font-medium uppercase tracking-wider text-home-muted sm:block" : "text-[10px] font-semibold uppercase tracking-wider text-slate-400"}>Full Stack &amp; AI Dev</span>
           </span>
         </Link>
@@ -50,33 +48,16 @@ export default function Header() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
-          <Link href="/book-call" className={isHome ? "rounded-full bg-home-accent px-4 py-2.5 text-xs font-semibold text-home-text transition hover:brightness-110" : "rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-500"}>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/book-call"
+            className={isHome ? "whitespace-nowrap rounded-full bg-home-accent px-2 py-2.5 text-xs font-semibold text-home-text transition hover:brightness-110 sm:px-4" : "whitespace-nowrap rounded-xl bg-blue-600 px-2 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-500 sm:px-4"}
+          >
             {isHome ? "Book a call" : "Book Call"}
           </Link>
-          {isHome ? (
-            <button
-              type="button"
-              aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-              aria-expanded={isMobileMenuOpen}
-              aria-controls="home-mobile-navigation"
-              onClick={() => setIsMobileMenuOpen((open) => !open)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-home-surface text-home-text lg:hidden"
-            >
-              {isMobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
-            </button>
-          ) : null}
+          <SiteExperienceControls />
         </div>
 
-        {isHome && isMobileMenuOpen ? (
-          <nav id="home-mobile-navigation" aria-label="Mobile navigation" className="absolute left-0 right-0 top-full mt-2 grid gap-1 rounded-3xl border border-home-surface bg-home-bg p-3 shadow-xl lg:hidden">
-            {navLinks.map((link) => (
-              <Link key={link.name} href={link.href} onClick={() => setIsMobileMenuOpen(false)} className="rounded-2xl px-4 py-3 text-sm text-home-muted transition hover:bg-home-surface hover:text-home-text">
-                {link.name}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
       </div>
     </header>
   );
