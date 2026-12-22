@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard | Mohsin Shahzad",
+  title: {
+    default: "Admin Dashboard | Mohsin Shahzad",
+    template: "%s | Portfolio Admin",
+  },
+  description: "Private administration tools for managing portfolio content, inquiries, and projects.",
   robots: {
     index: false,
     follow: false,

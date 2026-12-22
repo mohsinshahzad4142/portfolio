@@ -188,8 +188,27 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       result: firestoreProject.result || project.result,
     };
   }
+
+  const projectUrl = `https://mohsinshahzad.vercel.app/projects/${encodeURIComponent(normalizedKey)}`;
+  const projectSchema = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    "name": project.title,
+    "description": project.desc,
+    "genre": project.category,
+    "url": projectUrl,
+    "mainEntityOfPage": projectUrl,
+    "author": { "@id": "https://mohsinshahzad.vercel.app/#person" },
+  };
+
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-5xl mx-auto space-y-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(projectSchema).replace(/</g, "\\u003c"),
+        }}
+      />
       <EngagementViewTracker target={normalizedKey} />
       <Link href="/#projects" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors">
         <ArrowLeft size={14} /> Back to All Projects
