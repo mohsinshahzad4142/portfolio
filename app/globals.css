@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-home-bg: #07111f;
+  --color-home-surface: #101d30;
+  --color-home-text: #f2f6fc;
+  --color-home-muted: #9aaac0;
+  --color-home-accent: #4b8cff;
+}
+
 body {
   background-color: #020617; /* slate-950 */
   color: #f8fafc; /* slate-50 */
