@@ -5,7 +5,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Mail, Phone, MessageSquare, Download, MapPin, Send, ExternalLink, QrCode } from "lucide-react";
+import { ArrowLeft, Mail, Phone, MessageSquare, Download, MapPin, Send, ExternalLink, QrCode, Copy } from "lucide-react";
 
 const freelanceProfiles = [
   { name: "Upwork Profile", url: "https://www.upwork.com/freelancers/~0171c1dda123ee65e4" },
@@ -25,6 +25,16 @@ const freelanceProfiles = [
 export default function ContactPage() {
   const [status, setStatus] = useState<{ type: "success" | "error" | null; message: string }>({ type: null, message: "" });
   const [loading, setLoading] = useState(false);
+  const [emailCopyStatus, setEmailCopyStatus] = useState("");
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText("mohsinshahzad4142@gmail.com");
+      setEmailCopyStatus("Email address copied");
+    } catch {
+      setEmailCopyStatus("Could not access the clipboard");
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -123,9 +133,18 @@ export default function ContactPage() {
             {/* Contact Details */}
             <div className="space-y-2 text-xs text-slate-300 pt-2 border-t border-slate-800">
               <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800/80">
-                <Mail size={14} className="text-blue-400 shrink-0" />
-                <span className="truncate">mohsinshahzad4142@gmail.com</span>
+                <Mail size={14} className="text-blue-400 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">mohsinshahzad4142@gmail.com</span>
+                <button
+                  type="button"
+                  onClick={() => void copyEmail()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 px-2 py-1.5 text-[11px] font-semibold text-slate-300 transition hover:border-blue-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  aria-label="Copy email address"
+                >
+                  <Copy size={12} aria-hidden="true" /> Copy
+                </button>
               </div>
+              {emailCopyStatus && <p className="text-xs text-emerald-400" role="status" aria-live="polite">{emailCopyStatus}</p>}
               <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-950 border border-slate-800/80">
                 <Phone size={14} className="text-emerald-400 shrink-0" />
                 <span>+92 346 4301992</span>

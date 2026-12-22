@@ -136,6 +136,12 @@ export default function SiteExperienceControls() {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => {
+    const toggleTheme = () => setTheme((current) => current === "dark" ? "light" : "dark");
+    window.addEventListener("site:toggle-theme", toggleTheme);
+    return () => window.removeEventListener("site:toggle-theme", toggleTheme);
+  }, []);
+
+  useEffect(() => {
     if (theme !== "system") return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const updateSystemTheme = () => applyAppearance("system", brightness);

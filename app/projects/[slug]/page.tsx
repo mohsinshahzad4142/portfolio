@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Code2, Cpu, ExternalLink, Layers, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Code2, Cpu, ExternalLink, Layers, ShieldCheck } from "lucide-react";
 import EngagementViewTracker from "@/app/components/EngagementViewTracker";
-import { getProjectCaseStudyBySlug } from "@/data/projectCaseStudyCatalog";
+import { getProjectCaseStudyBySlug, projectCaseStudyCatalog } from "@/data/projectCaseStudyCatalog";
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
-import type { PublicProject } from "@/lib/publicProjects";
+import { getPublicProjects, type PublicProject } from "@/lib/publicProjects";
+import ProjectShareButton from "../ProjectShareButton";
 
 const BASE_URL = "https://mohsinshahzad.vercel.app";
 
@@ -21,6 +22,25 @@ function getExternalUrl(value?: string): string | null {
   } catch {
     return null;
   }
+}
+
+async function getProjectNeighbors(slug: string) {
+  const projects = projectCaseStudyCatalog.map(({ slug: projectSlug, title }) => ({ slug: projectSlug, title }));
+  try {
+    const publicProjects = await getPublicProjects();
+    for (const project of publicProjects) {
+      if (!projects.some((item) => item.slug === project.slug)) {
+        projects.push({ slug: project.slug, title: project.title });
+      }
+    }
+  } catch {
+    // Keep navigation available from the local case-study catalog.
+  }
+  const index = projects.findIndex((project) => project.slug === slug);
+  return {
+    previous: index > 0 ? projects[index - 1] : null,
+    next: index >= 0 && index < projects.length - 1 ? projects[index + 1] : null,
+  };
 }
 
 async function loadProject(slug: string) {
@@ -120,6 +140,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const project = await loadProject(normalizedSlug);
 
   if (!project) notFound();
+  const projectNeighbors = await getProjectNeighbors(normalizedSlug);
 
   const projectUrl = `${BASE_URL}/projects/${encodeURIComponent(normalizedSlug)}`;
   const projectSchema = {
@@ -182,6 +203,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           ) : (
             <span className="text-sm text-slate-400">Code link not provided yet.</span>
           )}
+          <ProjectShareButton title={project.title} />
         </div>
       </header>
 
@@ -261,6 +283,23 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <MissingDetail>Project screenshots:</MissingDetail>
         )}
       </section>
+
+      {(projectNeighbors.previous || projectNeighbors.next) && (
+        <nav aria-label="Project navigation" className="flex items-center justify-between gap-4 border-y border-slate-800 py-5">
+          {projectNeighbors.previous ? (
+            <Link href={`/projects/${encodeURIComponent(projectNeighbors.previous.slug)}`} className="group max-w-[48%] text-left">
+              <span className="block text-xs text-slate-500">Previous project</span>
+              <span className="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-slate-300 transition group-hover:text-white"><ArrowLeft size={14} aria-hidden="true" />{projectNeighbors.previous.title}</span>
+            </Link>
+          ) : <span />}
+          {projectNeighbors.next ? (
+            <Link href={`/projects/${encodeURIComponent(projectNeighbors.next.slug)}`} className="group max-w-[48%] text-right">
+              <span className="block text-xs text-slate-500">Next project</span>
+              <span className="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-slate-300 transition group-hover:text-white">{projectNeighbors.next.title}<ArrowRight size={14} aria-hidden="true" /></span>
+            </Link>
+          ) : <span />}
+        </nav>
+      )}
 
       {missingItems.length > 0 && (
         <section className="p-6 rounded-3xl bg-slate-900/80 border border-amber-900/50 space-y-3" aria-labelledby="missing-details-heading">

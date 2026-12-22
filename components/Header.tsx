@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import SiteExperienceControls from "@/components/SiteExperienceControls";
+import CommandPalette from "@/components/CommandPalette";
 
 export default function Header() {
   const pathname = usePathname();
@@ -49,6 +50,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <CommandPalette />
           <Link
             href="/book-call"
             className={isHome ? "whitespace-nowrap rounded-full bg-home-accent px-2 py-2.5 text-xs font-semibold text-home-text transition hover:brightness-110 sm:px-4" : "whitespace-nowrap rounded-xl bg-blue-600 px-2 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-500 sm:px-4"}
