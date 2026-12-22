@@ -1,27 +1,14 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { adminDb } from "@/lib/firebase-admin";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
 const recipient = "mohsinshahzad4142@gmail.com";
 const rateLimitWindowMs = 15 * 60 * 1000;
 const rateLimitMax = 5;
-const submissionsByIp = new Map<string, number[]>();
-
-function rateLimit(ip: string, now: number) {
-  const recent = (submissionsByIp.get(ip) ?? []).filter(
-    (timestamp) => now - timestamp < rateLimitWindowMs,
-  );
-
-  if (recent.length >= rateLimitMax) {
-    submissionsByIp.set(ip, recent);
-    return false;
-  }
-
-  recent.push(now);
-  submissionsByIp.set(ip, recent);
-  return true;
-}
+const maxRequestBytes = 16 * 1024;
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -32,6 +19,11 @@ export async function POST(request: Request) {
     const origin = request.headers.get("origin");
     if (origin && origin !== new URL(request.url).origin) {
       return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+    }
+
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > maxRequestBytes) {
+      return NextResponse.json({ error: "Request is too large." }, { status: 413 });
     }
 
     let body: unknown;
@@ -47,7 +39,6 @@ export async function POST(request: Request) {
 
     const { name, email, message, honeypot } = body as Record<string, unknown>;
 
-    // Treat a filled honeypot like a successful submission without storing or notifying.
     if (typeof honeypot === "string" && honeypot.trim()) {
       return NextResponse.json({ success: true, message: "Your message has been received." });
     }
@@ -82,53 +73,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const ip = request.headers.get("x-real-ip") ?? "unknown";
-    const now = Date.now();
-    if (!rateLimit(ip, now)) {
+    const rateLimit = await checkRateLimit({
+      headers: request.headers,
+      scope: "contact-form",
+      limit: rateLimitMax,
+      windowMs: rateLimitWindowMs,
+    });
+    if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Too many messages. Please try again later." },
-        { status: 429, headers: { "Retry-After": String(Math.ceil(rateLimitWindowMs / 1000)) } },
+        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
       );
     }
 
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!supabaseUrl || !supabaseServiceRoleKey) {
-      return NextResponse.json(
-        { error: "Contact storage is not configured yet. Please try again later." },
-        { status: 503 },
-      );
-    }
-
-    const supabaseOrigin = new URL(supabaseUrl);
-    if (supabaseOrigin.protocol !== "https:") {
-      return NextResponse.json({ error: "Contact storage is not configured securely." }, { status: 503 });
-    }
-
-    const saveResponse = await fetch(`${supabaseOrigin.origin}/rest/v1/contact_messages`, {
-      method: "POST",
-      headers: {
-        apikey: supabaseServiceRoleKey,
-        Authorization: `Bearer ${supabaseServiceRoleKey}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        name: cleanName,
-        email: cleanEmail,
-        message: cleanMessage,
-        status: "New",
-      }),
-      cache: "no-store",
+    await adminDb.collection("messages").add({
+      name: cleanName,
+      email: cleanEmail,
+      message: cleanMessage,
+      status: "New",
+      createdAt: new Date().toISOString(),
     });
-
-    if (!saveResponse.ok) {
-      console.error("Supabase contact insert failed with status:", saveResponse.status);
-      return NextResponse.json(
-        { error: "Unable to save your message right now. Please try again later." },
-        { status: 502 },
-      );
-    }
 
     const resendApiKey = process.env.RESEND_API_KEY;
     if (!resendApiKey) {
@@ -165,7 +129,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Contact route failed:", error);
     return NextResponse.json(
-      { error: "Server error. Please try again later." },
+      { error: "Unable to send your message right now. Please try again later." },
       { status: 500 },
     );
   }
