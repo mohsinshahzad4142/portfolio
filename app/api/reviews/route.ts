@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,6 +55,22 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const rateLimit = await checkRateLimit({
+      headers: request.headers,
+      scope: "review-submit",
+      limit: 3,
+      windowMs: 60 * 60 * 1_000,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many review submissions. Please try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await request.json();
 
     // Honeypot field for basic automated-spam protection.

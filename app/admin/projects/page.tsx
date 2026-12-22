@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, FolderKanban, Rocket, Upload, Loader2 } from "lucide-react";
+import { CloudinaryUploadButton } from "@/components/CloudinaryUploadButton";
 
 export default function AdminProjects() {
   const [loading, setLoading] = useState(false);
@@ -11,34 +12,13 @@ export default function AdminProjects() {
   const [projectImage, setProjectImage] = useState("");
   const [screenshots, setScreenshots] = useState("");
   const [status, setStatus] = useState("🟢 Live");
+  const [published, setPublished] = useState(true);
   const [liveUrl, setLiveUrl] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
   const [tags, setTags] = useState("");
   const [challenge, setChallenge] = useState("");
   const [solution, setSolution] = useState("");
   const [result, setResult] = useState("");
-
-  const openCloudinaryWidget = () => {
-    if (!(window as any).cloudinary) {
-      alert("Cloudinary script not loaded. Please enter image URL manually.");
-      return;
-    }
-    const myWidget = (window as any).cloudinary.createUploadWidget(
-      {
-        cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "your_cloud_name",
-        uploadPreset: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "your_upload_preset",
-        sources: ["local", "url", "camera"],
-        multiple: false,
-      },
-      (error: any, result: any) => {
-        if (!error && result && result.event === "success") {
-          setProjectImage(result.info.secure_url);
-          alert("Project image uploaded successfully to Cloudinary!");
-        }
-      }
-    );
-    myWidget.open();
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,6 +35,7 @@ export default function AdminProjects() {
         image: projectImage,
         screenshots: screenshots.split(/\r?\n/).map((url) => url.trim()).filter(Boolean),
         status,
+        published,
         liveUrl,
         githubUrl,
         tags: tagArray,
@@ -84,6 +65,7 @@ export default function AdminProjects() {
       setTitle("");
       setDescription("");
       setProjectImage("");
+      setPublished(true);
       setScreenshots("");
       setLiveUrl("");
       setGithubUrl("");
@@ -132,6 +114,19 @@ export default function AdminProjects() {
               </div>
             </div>
 
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="project-published"
+                checked={published}
+                onChange={(event) => setPublished(event.target.checked)}
+                className="h-4 w-4 rounded border-slate-700 bg-slate-950"
+              />
+              <label htmlFor="project-published" className="text-slate-300 font-bold">
+                Show this project on the public portfolio
+              </label>
+            </div>
+
             <div className="space-y-1">
               <label className="text-slate-300 font-bold">Description</label>
               <textarea rows={3} placeholder="Brief summary of the project..." value={description} onChange={(e) => setDescription(e.target.value)} className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-cyan-500" />
@@ -141,9 +136,13 @@ export default function AdminProjects() {
               <label className="text-slate-300 font-bold">Project Image (Cloudinary URL or Upload)</label>
               <div className="flex gap-2">
                 <input type="text" placeholder="https://res.cloudinary.com/..." value={projectImage} onChange={(e) => setProjectImage(e.target.value)} className="flex-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-cyan-500" />
-                <button type="button" onClick={openCloudinaryWidget} className="px-4 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold flex items-center gap-1 shadow-md">
+                <CloudinaryUploadButton
+                  folder="projects"
+                  onUpload={setProjectImage}
+                  className="px-4 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold flex items-center gap-1 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                >
                   <Upload size={14} /> Cloudinary Upload
-                </button>
+                </CloudinaryUploadButton>
               </div>
             </div>
 

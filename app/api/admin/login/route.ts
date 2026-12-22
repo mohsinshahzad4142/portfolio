@@ -7,6 +7,7 @@ import {
   createAdminSessionToken,
   getAdminEmail,
 } from "@/lib/admin-auth";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -27,6 +28,25 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: "Invalid sign-in request." },
         { status: 413, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    const rateLimit = await checkRateLimit({
+      headers: request.headers,
+      scope: "admin-login",
+      limit: 5,
+      windowMs: 15 * 60 * 1_000,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many sign-in attempts. Try again later." },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(rateLimit.retryAfterSeconds),
+          },
+        }
       );
     }
 

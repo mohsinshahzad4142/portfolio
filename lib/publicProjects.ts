@@ -117,10 +117,23 @@ function toPublicProject(
   };
 }
 
+const LEGACY_PUBLIC_STATUSES = new Set([
+  "Live",
+  "In Development",
+  "🟢 Live",
+  "🟡 In Development",
+]);
+
+function isPublishedProject(data: FirebaseFirestore.DocumentData): boolean {
+  if (Object.hasOwn(data, "published")) return data.published === true;
+  return typeof data.status === "string" && LEGACY_PUBLIC_STATUSES.has(data.status);
+}
+
 export async function getPublicProjects(): Promise<PublicProject[]> {
   const snapshot = await adminDb.collection("projects").get();
 
   return snapshot.docs
+    .filter((document) => isPublishedProject(document.data()))
     .map((document) => toPublicProject(document.id, document.data()))
     .filter((project) => project.title && project.slug);
 }

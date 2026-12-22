@@ -294,16 +294,24 @@ export async function POST(request: Request) {
           Object.entries(data).filter(([key]) =>
             [
               "title", "slug", "category", "description", "image", "screenshots", "status",
-              "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
+              "challenge", "solution", "result", "liveUrl", "githubUrl", "tags", "published"
             ].includes(key)
           )
         );
+
+        if (data.published !== undefined && typeof data.published !== "boolean") {
+          return NextResponse.json(
+            { error: "Project publication state must be a boolean." },
+            { status: 400 }
+          );
+        }
 
         safeData.title = title;
         safeData.slug =
           typeof data.slug === "string" && slugify(data.slug)
             ? slugify(data.slug)
             : slugify(title);
+        safeData.published = data.published !== false;
         safeData.createdAt = new Date().toISOString();
       }
 
@@ -509,7 +517,7 @@ export async function PATCH(request: Request) {
         ? ["title", "slug", "image", "coverImage", "tags", "excerpt", "content", "published", "seoTitle", "seoDescription"]
         : [
             "title", "slug", "category", "description", "image", "screenshots", "status",
-            "challenge", "solution", "result", "liveUrl", "githubUrl", "tags"
+            "challenge", "solution", "result", "liveUrl", "githubUrl", "tags", "published"
           ];
 
       const safeData = Object.fromEntries(
@@ -542,6 +550,17 @@ export async function PATCH(request: Request) {
         if (validationError) {
           return NextResponse.json({ error: validationError }, { status: 400 });
         }
+      }
+
+      if (
+        collectionName === "projects" &&
+        Object.hasOwn(safeData, "published") &&
+        typeof safeData.published !== "boolean"
+      ) {
+        return NextResponse.json(
+          { error: "Project publication state must be a boolean." },
+          { status: 400 }
+        );
       }
 
       if (collectionName === "projects" && Object.hasOwn(safeData, "screenshots")) {
