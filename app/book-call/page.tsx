@@ -1,12 +1,13 @@
 import { Calendar, Video, Mail, MessageSquare, Clock, Globe } from "lucide-react";
+import { withSocial } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = withSocial({
   title: "Book a 1-on-1 Strategy Call | Muhammad Mohsin Shahzad",
   description: "Schedule a 30-minute technical architecture, Next.js, and AI automation discovery call via Google Meet.",
   alternates: {
     canonical: "/book-call",
   },
-};
+});
 
 export default function BookCallPage() {
   return (

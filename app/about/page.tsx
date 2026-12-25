@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink, CheckCircle2, Code2, GraduationCap, Award, Globe } from "lucide-react";
+import { withSocial } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "About Muhammad Mohsin Shahzad | Full Stack & AI Developer",
   description:
     "Full stack and AI developer building SaaS apps, dashboards and AI tools with Next.js, React, Node.js and Python. Based in Pakistan, working with global clients.",
   alternates: { canonical: "/about" },
-};
+});
 
 export default function AboutPage() {
 

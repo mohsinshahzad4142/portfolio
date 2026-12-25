@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/siteMetadata";
 import { Search, Zap, Code2, ArrowRight } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Next.js Technical SEO & Core Web Vitals Optimization",
   description: "Improve technical SEO foundations with Next.js metadata, JSON-LD structured data, canonical URL management, crawlability checks, and Core Web Vitals optimization.",
   alternates: {
     canonical: `${siteConfig.url}/services/nextjs-seo`,
   },
-};
+});
 
 export default function SeoServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "Next.js SEO", path: "/services/nextjs-seo" }]} />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-400 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-800/60">
           SEO & Speed Engineering

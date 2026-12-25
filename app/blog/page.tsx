@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getPublishedBlogs } from "@/lib/publicBlogs";
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
+import { ogImage } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -22,16 +23,11 @@ export const metadata: Metadata = {
     url: `${BASE_URL}/blog`,
     siteName: "Muhammad Mohsin Shahzad Portfolio",
     type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
+    images: [ogImage.url],
     title: "Developer Blog | Muhammad Mohsin Shahzad",
     description:
       "Tutorials, technology insights, and practical guides for modern web development.",

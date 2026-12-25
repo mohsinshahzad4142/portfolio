@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getPublicProjects } from "@/lib/publicProjects";
 import type { PublicProject } from "@/lib/publicProjects";
 import ProjectsListingClient from "./ProjectsListingClient";
+import { ogImage } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,16 +22,11 @@ export const metadata: Metadata = {
     url: `${BASE_URL}/projects`,
     siteName: "Muhammad Mohsin Shahzad Portfolio",
     type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
+    images: [ogImage.url],
     title: "Web Development Projects & Case Studies | Mohsin Shahzad",
     description:
       "Explore full-stack projects, Next.js applications, SaaS platforms, AI automation tools, and software development case studies by Muhammad Mohsin Shahzad.",

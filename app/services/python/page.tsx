@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/siteMetadata";
 import { Cpu, Lock, FileCode2, ArrowRight } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "Python FastAPI Development | APIs & Microservices",
   description: "Develop scalable Python FastAPI services, asynchronous REST APIs, secure authentication, Pydantic validation, and production-ready microservices.",
   alternates: {
     canonical: `${siteConfig.url}/services/python`,
   },
-};
+});
 
 export default function PythonServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "Python FastAPI", path: "/services/python" }]} />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/60">
           Backend & Microservices

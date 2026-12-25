@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { Cpu, Bot, Sparkles, ArrowRight } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata = {
+export const metadata = withSocial({
   alternates: {
     canonical: "https://mohsinshahzad.vercel.app/services/ai-web-app",
   },
   title: "Custom LLM Integration & RAG Development Services",
   description: "Custom LLM integration, RAG chatbots, LangChain pipelines and vector database solutions using Pinecone, Supabase Vector and Claude.",
-};
+});
 
 export default function AiPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "LLM & RAG Integration", path: "/services/ai-web-app" }]} />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-400 bg-sky-950/60 px-3 py-1 rounded-full border border-sky-800/60">
           AI & LLM Integration

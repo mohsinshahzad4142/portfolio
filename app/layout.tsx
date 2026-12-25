@@ -3,34 +3,14 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import ClientHeaderWrapper from "@/components/ClientHeaderWrapper";
 import FloatingWidgets from "@/app/components/FloatingWidgets";
-import { getPersonSchema, siteConfig } from "@/lib/siteMetadata";
+import { getPersonSchema, pageSeoData, siteConfig } from "@/lib/siteMetadata";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mohsinshahzad.vercel.app"),
-  alternates: { canonical: "/" },
-  title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
+  metadataBase: new URL(siteConfig.url),
+  title: pageSeoData.home.title,
   description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-  openGraph: {
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-    url: "https://mohsinshahzad.vercel.app",
-    siteName: "Muhammad Mohsin Shahzad Portfolio",
-    type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
-  },
 };
 
 export default function RootLayout({

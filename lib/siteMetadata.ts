@@ -15,7 +15,7 @@ export const siteConfig = {
 
 export const pageSeoData = {
   home: {
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
+    title: "Full Stack & AI Developer for SaaS & MVPs | Mohsin Shahzad",
     description: "Full stack & AI developer building SaaS, eCommerce and web apps with Next.js, React, Node.js and Python. View live projects and get a quote.",
     h1: "Full Stack & AI Developer Building Scalable Web Apps",
     path: "/"
@@ -92,6 +92,7 @@ export function getPersonSchema() {
     "url": siteConfig.url,
     "@id": `${siteConfig.url}/#person`,
     "email": siteConfig.email,
+    "image": `${siteConfig.url}/mohsin2.webp`,
     "sameAs": [...siteConfig.sameAs, "https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy"],
     "knowsAbout": [
       "Next.js",

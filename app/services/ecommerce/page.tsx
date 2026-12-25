@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/siteMetadata";
 import { ShoppingCart, Zap, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "eCommerce Development | Next.js & WooCommerce",
   description: "Build high-converting eCommerce stores with Next.js, Stripe, WooCommerce, and headless APIs. Get a fast, scalable storefront tailored to your business.",
   alternates: {
     canonical: `${siteConfig.url}/services/ecommerce`,
   },
-};
+});
 
 export default function EcommerceServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "eCommerce Development", path: "/services/ecommerce" }]} />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/60">
           eCommerce Engineering

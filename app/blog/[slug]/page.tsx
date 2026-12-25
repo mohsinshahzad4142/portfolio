@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from "next/image";
 import { notFound } from 'next/navigation';
+import { ogImage } from "@/lib/seo";
 
 interface BlogPost {
   id?: string;
@@ -92,7 +93,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `https://mohsinshahzad.vercel.app/blog/${encodeURIComponent(slug)}`;
 
     const imageUrl =
-      optimizeCloudinaryImageUrl(post.coverImage || "https://mohsinshahzad.vercel.app/mohsin2.webp");
+      optimizeCloudinaryImageUrl(post.coverImage || ogImage.url);
 
     return {
       title: metadataTitle,

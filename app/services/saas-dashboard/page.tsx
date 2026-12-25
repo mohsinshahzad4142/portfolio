@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/lib/siteMetadata";
 import { LayoutDashboard, Users, CreditCard, ArrowRight } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: "SaaS Dashboard Development Services | Admin Panels",
   description: "Custom SaaS admin dashboard development with interactive analytics, data tables, reporting, role-based access and subscription billing interfaces.",
   alternates: {
     canonical: `${siteConfig.url}/services/saas-dashboard`,
   },
-};
+});
 
 export default function SaaSPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "SaaS Dashboards", path: "/services/saas-dashboard" }]} />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-400 bg-purple-950/60 px-3 py-1 rounded-full border border-purple-800/60">
           SaaS Dashboard Development

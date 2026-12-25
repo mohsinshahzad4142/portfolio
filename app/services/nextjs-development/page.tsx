@@ -2,18 +2,21 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { pageSeoData, siteConfig } from "@/lib/siteMetadata";
 import { CheckCircle2, ArrowLeft, PhoneCall, Code, Zap, ShieldCheck } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: pageSeoData.nextjs.title,
   description: pageSeoData.nextjs.description,
   alternates: {
     canonical: `${siteConfig.url}${pageSeoData.nextjs.path}`,
   },
-};
+});
 
 export default function NextJsDevelopmentPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "Next.js Development", path: "/services/nextjs-development" }]} />
       <div className="max-w-4xl mx-auto space-y-10">
         
         {/* Back link */}

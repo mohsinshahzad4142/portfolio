@@ -2,16 +2,19 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { pageSeoData, siteConfig } from "@/lib/siteMetadata";
 import { CheckCircle2, ArrowLeft, PhoneCall, Cpu, Sparkles, Bot } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withSocial({
   title: pageSeoData.ai.title,
   description: pageSeoData.ai.description,
   alternates: { canonical: `${siteConfig.url}${pageSeoData.ai.path}` },
-};
+});
 
 export default function AIWebAppsPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "AI Web Apps", path: "/services/ai-web-apps" }]} />
       <div className="max-w-4xl mx-auto space-y-10">
         <Link href="/services" className="text-xs font-semibold text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800 w-fit">
           <ArrowLeft size={14} /> Back to Services Hub

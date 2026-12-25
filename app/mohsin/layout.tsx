@@ -1,4 +1,6 @@
 ﻿import type { Metadata } from "next";
+import { ogImage } from "@/lib/seo";
+import { getPersonSchema, siteConfig } from "@/lib/siteMetadata";
 
 const title = "Muhammad Mohsin Shahzad | Full-Stack & AI Developer";
 const description =
@@ -16,25 +18,35 @@ export const metadata: Metadata = {
     url: "https://mohsinshahzad.vercel.app/mohsin",
     siteName: "Muhammad Mohsin Shahzad Portfolio",
     type: "profile",
-    images: [
-      {
-        url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-        width: 763,
-        height: 1017,
-        alt: "Muhammad Mohsin Shahzad - Full-Stack & AI Developer",
-      },
-    ],
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
+    images: [ogImage.url],
   },
 };
 
 export default function MohsinLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return children;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            "@id": `${siteConfig.url}/mohsin#profile`,
+            url: `${siteConfig.url}/mohsin`,
+            name: title,
+            mainEntity: getPersonSchema(),
+          }),
+        }}
+      />
+      {children}
+    </>
+  );
 }

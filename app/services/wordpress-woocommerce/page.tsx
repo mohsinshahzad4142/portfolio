@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { Layout, Globe, Shield, ArrowRight } from "lucide-react";
+import { withSocial } from "@/lib/seo";
+import BreadcrumbJsonLd from "@/lib/BreadcrumbJsonLd";
 
-export const metadata = {
+export const metadata = withSocial({
   title: "Custom WordPress & WooCommerce Development | Muhammad Mohsin Shahzad",
   description: "Professional WordPress theme customization, speed optimization, Elementor design, and secure WooCommerce integrations.",
   alternates: {
     canonical: "https://mohsinshahzad.vercel.app/services/wordpress",
   },
-};
+});
 
 export default function WordPressWooCommercePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <BreadcrumbJsonLd items={[{ name: "Services", path: "/services" }, { name: "WordPress & WooCommerce", path: "/services/wordpress" }]} />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 bg-amber-950/60 px-3 py-1 rounded-full border border-amber-800/60">
           CMS & WordPress
