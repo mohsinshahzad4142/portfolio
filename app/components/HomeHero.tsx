@@ -4,22 +4,21 @@ import GalaxyBackground from "@/app/components/GalaxyBackground";
 
 export default function HomeHero() {
   return (
-    <section id="home" className="relative mx-auto min-h-[520px] max-w-6xl overflow-hidden rounded-[2rem] border border-home-surface bg-home-bg px-6 py-14 sm:px-10 md:min-h-[560px] md:px-14 md:py-16">
+    <section id="home" className="relative mx-auto flex min-h-[480px] max-w-6xl items-center overflow-hidden rounded-[2rem] border border-home-surface bg-home-bg px-6 py-16 sm:px-10 sm:py-20 md:min-h-[520px] md:px-14 lg:px-20 lg:py-24">
       <GalaxyBackground />
-      <div className="relative z-10 space-y-7">
-
-        <div className="space-y-5">
+      <div className="relative z-10 w-full space-y-8">
+        <div className="space-y-6">
           <p className="text-sm font-medium tracking-wide text-home-accent">Full Stack &amp; AI Developer</p>
-          <h1 className="max-w-2xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-home-text sm:text-5xl xl:text-6xl">
+          <h1 className="max-w-4xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-home-text sm:text-5xl lg:text-[3.5rem] xl:text-6xl">
             Freelance Full Stack Developer in Pakistan
-            <span className="mt-2 block text-home-muted">I&apos;m Muhammad Mohsin Shahzad, building scalable web apps.</span>
+            <span className="mt-3 block text-home-muted">I&apos;m Muhammad Mohsin Shahzad, building scalable web apps.</span>
           </h1>
-          <p className="max-w-xl text-base leading-relaxed text-home-muted">
+          <p className="max-w-2xl text-base leading-relaxed text-home-muted sm:text-lg">
             I build fast, scalable web apps with Next.js, React, Node.js and Python, from SaaS dashboards to AI-powered tools.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-3">
           <a href="#projects" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-home-accent px-5 text-sm font-semibold text-home-text transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent focus-visible:ring-offset-2 focus-visible:ring-offset-home-bg">
             Explore case studies <ArrowRight size={16} aria-hidden="true" />
           </a>
@@ -34,7 +33,7 @@ export default function HomeHero() {
           </a>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-sm text-home-muted">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-home-surface/70 pt-6 text-sm text-home-muted">
           <Link href="/card" className="inline-flex items-center gap-2 transition hover:text-home-text">
             <Sparkles size={15} className="text-home-accent" aria-hidden="true" /> Digital business card
           </Link>
