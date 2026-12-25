@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import EngagementViewTracker from "@/app/components/EngagementViewTracker";
 import HomeHero from "@/app/components/HomeHero";
 import { HomeFAQ, HomeFooter, HomeProjects, HomeResources, HomeServices, type HomeProject } from "@/app/components/HomeSections";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
 interface FirestoreProjectData {
   id: string;
@@ -69,9 +70,6 @@ const initialProjects: HomeProject[] = [
 ];
 
 export default function HomePage() {
-  const [, setPortfolioViews] = useState(856);
-  const [, setPortfolioLikes] = useState(39);
-  const [hasLikedPortfolio, setHasLikedPortfolio] = useState(false);
   const [projectsData, setProjectsData] = useState(initialProjects);
 
   useEffect(() => {
@@ -92,20 +90,13 @@ export default function HomePage() {
         const payload = await response.json();
         if (!active) return;
 
-        const portfolio = payload.stats?.["portfolio-site"];
-        if (portfolio) {
-          setPortfolioViews(portfolio.views);
-          setPortfolioLikes(portfolio.likes);
-        }
-        setHasLikedPortfolio(payload.liked?.["portfolio-site"] === true);
         setProjectsData((previous) => previous.map((project) => {
           const slug = project.caseStudy.split("/").filter(Boolean).pop();
           const stats = slug ? payload.stats?.[slug] : undefined;
           return stats ? { ...project, views: stats.views, likes: stats.likes } : project;
         }));
-      } catch (error) {
-        console.error("Engagement stats load failed:", error);
-      }
+      } catch {
+          }
     };
 
     void loadEngagement();
@@ -165,31 +156,13 @@ export default function HomePage() {
           }
           return mergedProjects;
         });
-      } catch (error) {
-        console.error("Firestore projects sync failed:", error);
-      }
+      } catch {
+          }
     };
 
     void loadFirestoreProjects();
     return () => { active = false; };
   }, []);
-
-  const handlePortfolioLike = async () => {
-    try {
-      const response = await fetch("/api/engagement", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "toggleLike", target: "portfolio-site" }),
-      });
-      if (!response.ok) throw new Error("Unable to update portfolio like");
-      const payload = await response.json();
-      setPortfolioLikes(payload.stats.likes);
-      setPortfolioViews(payload.stats.views);
-      setHasLikedPortfolio(payload.stats.liked);
-    } catch (error) {
-      console.error("Portfolio like failed:", error);
-    }
-  };
 
   const handleProjectLike = async (id: string) => {
     const project = projectsData.find((item) => item.id === id);
@@ -207,16 +180,16 @@ export default function HomePage() {
       setProjectsData((previous) => previous.map((item) => item.id === id
         ? { ...item, views: payload.stats.views, likes: payload.stats.likes }
         : item));
-    } catch (error) {
-      console.error("Project like failed:", error);
-    }
+    } catch {
+      }
   };
 
   return (
     <main className="min-h-screen bg-home-bg text-home-text selection:bg-home-accent selection:text-home-text">
+      <BreadcrumbJsonLd items={[{ name: "Home", url: "https://mohsinshahzad.vercel.app/" }]} />
       <EngagementViewTracker target="portfolio-site" />
       <div className="mx-auto max-w-7xl space-y-4 px-3 pb-6 pt-24 sm:px-6 md:pt-28">
-        <HomeHero hasLikedPortfolio={hasLikedPortfolio} onLike={handlePortfolioLike} />
+        <HomeHero />
         <HomeServices />
         <HomeProjects projects={projectsData} onLike={handleProjectLike} />
         <HomeResources />
