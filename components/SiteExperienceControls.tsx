@@ -265,7 +265,7 @@ export default function SiteExperienceControls({ variant = "default" }: { varian
         aria-expanded={menuOpen}
         aria-haspopup="dialog"
         aria-controls="site-fullscreen-menu"
-        className={`${iconButtonClass}${isHome ? " lg:hidden" : ""}`}
+        className={`${iconButtonClass}${isHome ? " xl:hidden" : ""}`}
       >
         {isHome ? (
           <Menu size={19} aria-hidden="true" />

@@ -12,6 +12,7 @@ const navLinks = [
   { name: "About", href: "/about" },
   { name: "Services", href: "/services" },
   { name: "Projects", href: "/projects" },
+  { name: "Reviews", href: "/reviews" },
   { name: "Blog", href: "/blog" },
   { name: "Resume", href: "/resume.pdf", external: true },
   { name: "Contact", href: "/contact" },
@@ -65,12 +66,12 @@ export default function Header() {
 
         <nav
           aria-label="Main navigation"
-          className={isHome ? "hidden items-center gap-1 lg:flex" : "hidden items-center gap-5 text-xs font-semibold text-slate-300 md:flex"}
+          className={isHome ? "hidden items-center gap-0.5 xl:flex" : "hidden items-center gap-4 text-xs font-semibold text-slate-300 lg:flex"}
         >
           {navLinks.map((link) => {
             const isActive = link.name === "Home" ? isHome : pathname === link.href || pathname.startsWith(`${link.href}/`);
             const linkClass = isHome
-              ? `rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent ${
+              ? `rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent ${
                   isActive ? "text-home-text" : "text-home-muted hover:text-home-text"
                 }`
               : `transition-colors hover:text-white ${isActive ? "font-bold text-blue-400" : "text-slate-300"}`;
