@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import useSWR from "swr";
 import { BriefcaseBusiness, Download, FileText, Mail, Moon, Newspaper, Search, Sun, X } from "lucide-react";
 
 type SearchEntry = {
@@ -17,6 +18,12 @@ type SiteSearchResponse = {
   projects?: Array<{ title: string; slug: string; category: string; description: string; tags: string[] }>;
   blogs?: Array<{ title: string; slug: string; excerpt: string; tags: string[] }>;
 };
+
+async function fetchSiteSearch(url: string): Promise<SiteSearchResponse> {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Search is unavailable");
+  return response.json() as Promise<SiteSearchResponse>;
+}
 
 const pages: SearchEntry[] = [
   ["Home", "/", "Portfolio home"],
@@ -52,12 +59,31 @@ export default function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [remoteItems, setRemoteItems] = useState<SearchEntry[]>([]);
-  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { data: searchData, isLoading: loading, error: searchError } = useSWR<SiteSearchResponse>(
+    open ? "/api/site-search" : null,
+    fetchSiteSearch,
+  );
+  const remoteItems = useMemo(() => {
+    const projects: SearchEntry[] = (searchData?.projects || []).map((project) => ({
+      id: `project-${project.slug}`,
+      title: project.title,
+      description: [project.category, project.description, ...project.tags].filter(Boolean).join(" · "),
+      href: `/projects/${encodeURIComponent(project.slug)}`,
+      group: "Projects",
+    }));
+    const blogs: SearchEntry[] = (searchData?.blogs || []).map((blog) => ({
+      id: `blog-${blog.slug}`,
+      title: blog.title,
+      description: [blog.excerpt, ...blog.tags].filter(Boolean).join(" · "),
+      href: `/blog/${encodeURIComponent(blog.slug)}`,
+      group: "Blog",
+    }));
+    return [...projects, ...blogs];
+  }, [searchData]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -75,43 +101,12 @@ export default function CommandPalette() {
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
+    const trigger = triggerRef.current;
     document.body.style.overflow = "hidden";
     inputRef.current?.focus();
-    let active = true;
-    setLoading(true);
-    fetch("/api/site-search", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Search is unavailable");
-        return response.json() as Promise<SiteSearchResponse>;
-      })
-      .then((data) => {
-        if (!active) return;
-        const projects: SearchEntry[] = (data.projects || []).map((project) => ({
-          id: `project-${project.slug}`,
-          title: project.title,
-          description: [project.category, project.description, ...project.tags].filter(Boolean).join(" · "),
-          href: `/projects/${encodeURIComponent(project.slug)}`,
-          group: "Projects",
-        }));
-        const blogs: SearchEntry[] = (data.blogs || []).map((blog) => ({
-          id: `blog-${blog.slug}`,
-          title: blog.title,
-          description: [blog.excerpt, ...blog.tags].filter(Boolean).join(" · "),
-          href: `/blog/${encodeURIComponent(blog.slug)}`,
-          group: "Blog",
-        }));
-        setRemoteItems([...projects, ...blogs]);
-      })
-      .catch(() => {
-        if (active) setMessage("Some project or article results could not be loaded.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
     return () => {
-      active = false;
       document.body.style.overflow = previousOverflow;
-      triggerRef.current?.focus();
+      trigger?.focus();
     };
   }, [open]);
 
@@ -242,7 +237,8 @@ export default function CommandPalette() {
                 </div>
               )}
               {loading && <p className="px-3 py-4 text-sm text-slate-500">Loading project and article results…</p>}
-              {!loading && entries.length === 0 && matchingActions.length === 0 && <p className="px-3 py-8 text-center text-sm text-slate-400">No matching pages, projects, articles, or actions.</p>}
+              {searchError && <p role="alert" className="px-3 py-4 text-sm text-amber-300">Some project or article results could not be loaded.</p>}
+              {!loading && !searchError && entries.length === 0 && matchingActions.length === 0 && <p className="px-3 py-8 text-center text-sm text-slate-400">No matching pages, projects, articles, or actions.</p>}
               {message && <p role="status" className="px-3 pb-2 pt-3 text-xs text-emerald-400">{message}</p>}
             </div>
             <div className="flex items-center justify-between border-t border-slate-800 px-4 py-3 text-[11px] text-slate-500">

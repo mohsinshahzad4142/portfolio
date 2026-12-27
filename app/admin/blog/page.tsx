@@ -103,9 +103,8 @@ export default function AdminBlog() {
         );
 
         setBlogs(blogList);
-      } catch (error) {
-        console.error("Error fetching blogs:", error);
-      } finally {
+      } catch {
+          } finally {
         setFetching(false);
       }
     }
@@ -170,9 +169,8 @@ export default function AdminBlog() {
       setContent("");
       setTags("");
       alert("?? Blog Post successfully published!");
-    } catch (error) {
-      console.error("Error adding blog: ", error);
-      alert("Failed to publish blog. Check console for details.");
+    } catch {
+    alert("Failed to publish blog. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -195,9 +193,8 @@ export default function AdminBlog() {
       }
       setBlogs(blogs.filter(b => b.id !== id));
       alert("Blog deleted successfully.");
-    } catch (error) {
-      console.error("Error deleting blog:", error);
-    }
+    } catch {
+      }
   };
 
   return (

@@ -15,9 +15,9 @@ export const siteConfig = {
 
 export const pageSeoData = {
   home: {
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Full stack & AI developer building SaaS, eCommerce and web apps with Next.js, React, Node.js and Python. View live projects and get a quote.",
-    h1: "Full Stack & AI Developer Building Scalable Web Apps",
+    title: "Freelance Full Stack Developer in Pakistan | Mohsin Shahzad",
+    description: "Freelance full-stack developer in Pakistan building Next.js apps, SaaS products, and AI tools for businesses worldwide. View case studies or discuss your project.",
+    h1: "Freelance Full Stack Developer in Pakistan",
     path: "/"
   },
   nextjs: {

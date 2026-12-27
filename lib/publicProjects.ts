@@ -17,6 +17,7 @@ export interface PublicProject {
   challenge: string;
   solution: string;
   result: string;
+  architecture: string;
   createdAt: string | null;
 }
 
@@ -113,6 +114,7 @@ function toPublicProject(
     challenge: toText(data.challenge),
     solution: toText(data.solution),
     result: toText(data.result),
+    architecture: toText(data.architecture),
     createdAt: normalizeCreatedAt(data.createdAt),
   };
 }

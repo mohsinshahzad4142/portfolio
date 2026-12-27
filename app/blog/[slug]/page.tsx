@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from "next/image";
 import { notFound } from 'next/navigation';
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
 interface BlogPost {
   id?: string;
@@ -85,48 +87,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       .slice(0, 200);
 
     const title = post.title?.trim() || "Article";
-    const metadataTitle =
+    const metadataCandidate =
       (typeof post.seoTitle === "string" && post.seoTitle.trim()) ||
-      `${title} | Muhammad Mohsin Shahzad`;
-    const canonical =
-      `https://mohsinshahzad.vercel.app/blog/${encodeURIComponent(slug)}`;
+      `${title} | Mohsin Shahzad`;
+    const metadataTitle = metadataCandidate.slice(0, 59).trimEnd();
+    const imageUrl = optimizeCloudinaryImageUrl(
+      post.coverImage || "https://mohsinshahzad.vercel.app/mohsin2.webp",
+    );
 
-    const imageUrl =
-      optimizeCloudinaryImageUrl(post.coverImage || "https://mohsinshahzad.vercel.app/mohsin2.webp");
-
-    return {
+    return createSeoMetadata({
       title: metadataTitle,
       description,
-      robots: {
-        index: true,
-        follow: true,
-      },
-      alternates: {
-        canonical,
-      },
-      openGraph: {
-        title: metadataTitle,
-        description,
-        url: canonical,
-        siteName: "Muhammad Mohsin Shahzad Portfolio",
-        images: [
-          {
-            url: imageUrl,
-
-            alt: title,
-          },
-        ],
-        type: "article",
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: metadataTitle,
-        description,
-        images: [imageUrl],
-      },
-    };
+      path: `/blog/${encodeURIComponent(slug)}`,
+      image: imageUrl,
+      imageAlt: title,
+      type: "article",
+    });
   } catch (error) {
-    console.error("Error generating blog metadata:", error);
 
     return {
       title: "Article Unavailable | Muhammad Mohsin Shahzad",
@@ -164,7 +141,7 @@ export default async function BlogPostPage({ params }: Props) {
 
   const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
+    "@type": "Article",
     headline: post.title,
     description: articleDescription,
     image: optimizeCloudinaryImageUrl(post.coverImage || "https://mohsinshahzad.vercel.app/mohsin2.webp"),
@@ -178,6 +155,11 @@ export default async function BlogPostPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-blue-100 selection:text-blue-900">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Blog", url: "https://mohsinshahzad.vercel.app/blog" },
+        { name: post.title, url: `https://mohsinshahzad.vercel.app/blog/${encodeURIComponent(slug)}` },
+      ]} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

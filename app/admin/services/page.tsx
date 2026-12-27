@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import useSWR from "swr";
 import { ArrowLeft, Loader2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 
 type ServiceRecord = {
@@ -52,45 +53,38 @@ function toForm(service: ServiceRecord): ServiceForm {
 }
 
 export default function AdminServicesPage() {
-  const [services, setServices] = useState<ServiceRecord[]>([]);
   const [form, setForm] = useState<ServiceForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const loadServices = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch("/api/admin/data", { cache: "no-store" });
-      if (!response.ok) throw new Error(response.status === 401 ? "Your admin session has expired." : "Could not load services.");
-      const payload = await response.json();
-      const collection = payload.collections?.find((item: { collection: string }) => item.collection === "services");
-      setServices(Array.isArray(collection?.records) ? collection.records : []);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load services.");
-    } finally {
-      setLoading(false);
+  const [actionError, setActionError] = useState("");
+  const {
+    data: services = [],
+    error: loadError,
+    isLoading: loading,
+    mutate: reloadServices,
+  } = useSWR<ServiceRecord[]>("/api/admin/data", async (url: string) => {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(response.status === 401 ? "Your admin session has expired." : "Could not load services.");
     }
-  }, []);
-
-  useEffect(() => {
-    void loadServices();
-  }, [loadServices]);
+    const payload = await response.json() as { collections?: Array<{ collection: string; records?: ServiceRecord[] }> };
+    const collection = payload.collections?.find((item) => item.collection === "services");
+    return Array.isArray(collection?.records) ? collection.records : [];
+  }, { revalidateOnFocus: false });
+  const error = actionError || (loadError instanceof Error ? loadError.message : "");
 
   const closeForm = () => {
     setForm(EMPTY_FORM);
     setEditingId(null);
     setShowForm(false);
-    setError("");
+    setActionError("");
   };
 
   const saveService = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
-    setError("");
+    setActionError("");
 
     const data = {
       ...form,
@@ -113,9 +107,9 @@ export default function AdminServicesPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not save service.");
       closeForm();
-      await loadServices();
+      await reloadServices();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save service.");
+      setActionError(cause instanceof Error ? cause.message : "Could not save service.");
     } finally {
       setSaving(false);
     }
@@ -123,7 +117,7 @@ export default function AdminServicesPage() {
 
   const deleteService = async (service: ServiceRecord) => {
     if (!window.confirm(`Delete “${service.title || "this service"}”?`)) return;
-    setError("");
+    setActionError("");
     try {
       const response = await fetch("/api/admin/data", {
         method: "DELETE",
@@ -133,9 +127,9 @@ export default function AdminServicesPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not delete service.");
-      setServices((current) => current.filter((item) => item.id !== service.id));
+      await reloadServices();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete service.");
+      setActionError(cause instanceof Error ? cause.message : "Could not delete service.");
     }
   };
 

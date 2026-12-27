@@ -1,40 +1,36 @@
 import type { Metadata } from "next";
 import BlogListingClient from "./BlogListingClient";
 import { getPublishedBlogs } from "@/lib/publicBlogs";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
 export const dynamic = "force-dynamic";
 
-const BASE_URL = "https://mohsinshahzad.vercel.app";
+const blogTitle = "Developer Blog | Muhammad Mohsin Shahzad";
+const blogDescription = "Explore practical tutorials, technology insights, and guides on Next.js, full-stack development, AI automation, and software engineering.";
 
-export const metadata: Metadata = {
-  title: "Developer Blog | Muhammad Mohsin Shahzad",
-  description:
-    "Explore practical tutorials, technology insights, and guides on Next.js, full-stack development, AI automation, and software engineering.",
-  alternates: {
-    canonical: `${BASE_URL}/blog`,
-  },
-  openGraph: {
-    title: "Developer Blog | Muhammad Mohsin Shahzad",
-    description:
-      "Practical tutorials, technology insights, and guides for modern web development and software engineering.",
-    url: `${BASE_URL}/blog`,
-    siteName: "Muhammad Mohsin Shahzad Portfolio",
-    type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
-    title: "Developer Blog | Muhammad Mohsin Shahzad",
-    description:
-      "Tutorials, technology insights, and practical guides for modern web development.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    const blogs = await getPublishedBlogs();
+    if (blogs.length === 0) {
+      return {
+        title: blogTitle,
+        description: blogDescription,
+        alternates: { canonical: "https://mohsinshahzad.vercel.app/blog" },
+        robots: { index: false, follow: true },
+      };
+    }
+  } catch {
+    return {
+      title: blogTitle,
+      description: blogDescription,
+      alternates: { canonical: "https://mohsinshahzad.vercel.app/blog" },
+      robots: { index: false, follow: true },
+    };
+  }
+
+  return createSeoMetadata({ title: blogTitle, description: blogDescription, path: "/blog" });
+}
 
 function getDateValue(date: unknown): number {
   if (!date) return 0;
@@ -78,13 +74,16 @@ export default async function BlogPage() {
     blogs.sort(
       (a, b) => getDateValue(b.createdAt) - getDateValue(a.createdAt)
     );
-  } catch (error) {
-    console.error("Blog listing: Unable to load published articles:", error);
+  } catch {
     loadError = true;
   }
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Blog", url: "https://mohsinshahzad.vercel.app/blog" },
+      ]} />
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
           <span className="text-blue-400 uppercase tracking-widest text-sm font-semibold">

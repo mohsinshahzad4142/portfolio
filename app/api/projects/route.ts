@@ -15,8 +15,7 @@ export async function GET() {
         },
       }
     );
-  } catch (error) {
-    console.error("Public projects API error:", error);
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to load projects." },

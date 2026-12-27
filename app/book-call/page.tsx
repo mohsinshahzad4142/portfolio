@@ -1,16 +1,21 @@
 import { Calendar, Video, Mail, MessageSquare, Clock, Globe } from "lucide-react";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
-export const metadata = {
+export const metadata = createSeoMetadata({
   title: "Book a 1-on-1 Strategy Call | Muhammad Mohsin Shahzad",
   description: "Schedule a 30-minute technical architecture, Next.js, and AI automation discovery call via Google Meet.",
-  alternates: {
-    canonical: "/book-call",
-  },
-};
+  path: "/book-call",
+  index: false,
+});
 
 export default function BookCallPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-5xl mx-auto space-y-12">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Book a Discovery Call", url: "https://mohsinshahzad.vercel.app/book-call" },
+      ]} />
       {/* Header */}
       <div className="text-center space-y-3">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-400 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-800/60">

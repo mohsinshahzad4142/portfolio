@@ -5,8 +5,9 @@ export const metadata: Metadata = {
   description:
     "View Mohsin Shahzad's digital contact card with professional information, portfolio, resume, and direct contact links.",
   alternates: {
-    canonical: "/card",
+    canonical: "/digital-card",
   },
+  robots: { index: false, follow: true },
 };
 
 export default function DigitalCardLayout({

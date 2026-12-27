@@ -5,33 +5,18 @@ import ClientHeaderWrapper from "@/components/ClientHeaderWrapper";
 import FloatingWidgets from "@/app/components/FloatingWidgets";
 import VisualEffects from "@/app/components/VisualEffects";
 import { getPersonSchema, siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import { Analytics } from "@vercel/analytics/next";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mohsinshahzad.vercel.app"),
-  alternates: { canonical: "/" },
-  title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-  description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-  openGraph: {
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-    url: "https://mohsinshahzad.vercel.app",
-    siteName: "Muhammad Mohsin Shahzad Portfolio",
-    type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
-  },
+  metadataBase: new URL(siteConfig.url),
+  ...createSeoMetadata({
+    title: "Freelance Full Stack Developer in Pakistan | Mohsin Shahzad",
+    description: "Freelance full-stack developer in Pakistan building Next.js apps, SaaS products, and AI tools for businesses worldwide. View case studies or discuss your project.",
+    path: "/",
+  }),
 };
 
 export default function RootLayout({
@@ -67,6 +52,7 @@ export default function RootLayout({
         <ClientHeaderWrapper />
         <FloatingWidgets />
         {children}
+        <Analytics />
       </body>
     </html>
   );

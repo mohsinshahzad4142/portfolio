@@ -13,10 +13,14 @@ export default function Contact() {
 
   const email = "mohsinshahzad4142@gmail.com";
 
-  const copyEmailToClipboard = () => {
-    navigator.clipboard.writeText(email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyEmailToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setStatus({ type: "error", msg: "Clipboard access is unavailable. Please copy the email address manually." });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,9 +59,8 @@ export default function Contact() {
       });
 
       setFormData({ name: "", email: "", message: "", honeypot: "" });
-    } catch (error) {
-      console.error("Contact submission error:", error);
-
+    } catch {
+  
       setStatus({
         type: "error",
         msg: "Network error. Please check your connection and try again.",
@@ -93,9 +96,11 @@ export default function Contact() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
         
         {/* 1. Direct Email Copy */}
-        <div 
+        <button
+          type="button"
           onClick={copyEmailToClipboard}
-          className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-blue-500 transition-all cursor-pointer group flex items-center justify-between"
+          aria-label={`Copy ${email} to clipboard`}
+          className="w-full text-left p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-blue-500 transition-all cursor-pointer group flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">Ã¢Å“â€°Ã¯Â¸Â</div>
@@ -107,7 +112,7 @@ export default function Contact() {
           <span className="text-xs bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-lg">
             {copied ? 'Copied!' : 'Copy'}
           </span>
-        </div>
+        </button>
 
         {/* 2. Upwork */}
         <a

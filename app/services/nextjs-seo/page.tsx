@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { Search, Zap, Code2, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Next.js Technical SEO & Core Web Vitals Optimization",
   description: "Improve technical SEO foundations with Next.js metadata, JSON-LD structured data, canonical URL management, crawlability checks, and Core Web Vitals optimization.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/nextjs-seo`,
-  },
-};
+  path: "/services/nextjs-seo",
+});
 
 export default function SeoServicePage() {
   return (

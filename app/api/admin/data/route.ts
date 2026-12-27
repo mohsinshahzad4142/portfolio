@@ -14,6 +14,7 @@ const READ_COLLECTIONS = [
   "blogs",
   "orders",
   "services",
+  "site_settings",
 ] as const;
 
 const DELETE_COLLECTIONS = [
@@ -159,8 +160,7 @@ export async function GET() {
       { collections: results },
       { headers: { "Cache-Control": "private, no-store" } }
     );
-  } catch (error) {
-    console.error("Admin data fetch error:", error);
+  } catch {
     return NextResponse.json(
       { error: "Could not fetch admin data." },
       { status: 500 }
@@ -294,7 +294,7 @@ export async function POST(request: Request) {
           Object.entries(data).filter(([key]) =>
             [
               "title", "slug", "category", "description", "image", "screenshots", "status",
-              "challenge", "solution", "result", "liveUrl", "githubUrl", "tags", "published"
+              "challenge", "solution", "result", "architecture", "liveUrl", "githubUrl", "tags", "published"
             ].includes(key)
           )
         );
@@ -313,6 +313,11 @@ export async function POST(request: Request) {
             : slugify(title);
         safeData.published = data.published !== false;
         safeData.createdAt = new Date().toISOString();
+      }
+
+      if (collectionName === "projects" && Object.hasOwn(data, "architecture") &&
+        (typeof data.architecture !== "string" || data.architecture.length > 4000)) {
+        return NextResponse.json({ error: "Architecture details must be text under 4000 characters." }, { status: 400 });
       }
 
       if (collectionName === "projects" && Object.hasOwn(data, "screenshots")) {
@@ -340,8 +345,7 @@ export async function POST(request: Request) {
       { id: document.id, ...safeData },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("Admin record creation error:", error);
+  } catch {
     return NextResponse.json(
       { error: "Could not create record." },
       { status: 500 }
@@ -368,6 +372,20 @@ export async function PATCH(request: Request) {
         { error: "Invalid record ID." },
         { status: 400 }
       );
+    }
+
+    if (collectionName === "site_settings") {
+      if (id !== "availability" || !data || typeof data !== "object" || Array.isArray(data)) {
+        return NextResponse.json({ error: "Invalid site setting." }, { status: 400 });
+      }
+      const available = data.available;
+      const label = typeof data.label === "string" ? data.label.trim() : "";
+      if (typeof available !== "boolean" || !label || label.length > 80) {
+        return NextResponse.json({ error: "Availability and badge text are required." }, { status: 400 });
+      }
+      const safeData = { available, label, updatedAt: new Date().toISOString() };
+      await adminDb.collection("site_settings").doc("availability").set(safeData, { merge: true });
+      return NextResponse.json({ success: true, id, collection: collectionName, data: safeData });
     }
 
     // Manual CRM lead updates
@@ -552,6 +570,11 @@ export async function PATCH(request: Request) {
         }
       }
 
+      if (collectionName === "projects" && Object.hasOwn(safeData, "architecture") &&
+        (typeof safeData.architecture !== "string" || safeData.architecture.length > 4000)) {
+        return NextResponse.json({ error: "Architecture details must be text under 4000 characters." }, { status: 400 });
+      }
+
       if (
         collectionName === "projects" &&
         Object.hasOwn(safeData, "published") &&
@@ -715,8 +738,7 @@ export async function PATCH(request: Request) {
     await document.update({ status });
 
     return NextResponse.json({ success: true, status });
-  } catch (error) {
-    console.error("Admin record update error:", error);
+  } catch {
     return NextResponse.json(
       { error: "Could not update record." },
       { status: 500 }
@@ -763,8 +785,7 @@ export async function DELETE(request: Request) {
     await document.delete();
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Admin record deletion error:", error);
+  } catch {
     return NextResponse.json(
       { error: "Could not delete record." },
       { status: 500 }

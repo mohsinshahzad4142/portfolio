@@ -1,13 +1,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { pageSeoData, siteConfig } from "@/lib/siteMetadata";
+import { pageSeoData } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { CheckCircle2, ArrowLeft, PhoneCall, Cpu, Sparkles, Bot } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: pageSeoData.ai.title,
   description: pageSeoData.ai.description,
-  alternates: { canonical: `${siteConfig.url}${pageSeoData.ai.path}` },
-};
+  path: pageSeoData.ai.path,
+});
 
 export default function AIWebAppsPage() {
   return (

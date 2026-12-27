@@ -8,8 +8,9 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: {
-    canonical: "/mohsin",
+    canonical: "/about",
   },
+  robots: { index: false, follow: true },
   openGraph: {
     title,
     description,

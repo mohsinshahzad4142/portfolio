@@ -2,8 +2,21 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createNewOrder } from '@/app/lib/orders';
+type ServicePackage = { name: string; price: string; desc: string };
+type Service = {
+  id: string;
+  title: string;
+  category: string;
+  price: string;
+  description: string;
+  delivery: string;
+  revisions: string;
+  includes: string[];
+  packages: ServicePackage[];
+};
+
 // Service Marketplace Data
-const servicesData = [
+const servicesData: Service[] = [
   {
     id: 'fullstack',
     title: 'Full Stack Web Development',
@@ -135,8 +148,8 @@ const addOnsList = [
 
 export default function ServicesSection() {
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [activeService, setActiveService] = useState<any>(null);
-  const [checkoutItem, setCheckoutItem] = useState<{ service: any, pkg: any } | null>(null);
+  const [activeService, setActiveService] = useState<Service | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<{ service: Service; pkg: ServicePackage } | null>(null);
 
   // Checkout Form States
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
@@ -215,7 +228,7 @@ export default function ServicesSection() {
           Professional Solutions
         </span>
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mt-4 mb-4">
-          Professional Web Development Services
+          Hire a Next.js Developer for Full-Stack Web Projects
         </h1>
         <p className="text-gray-600 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
           Choose a fixed-scope service package for transparent pricing and professional delivery, or select your required stack.
@@ -329,7 +342,7 @@ export default function ServicesSection() {
               <p className="text-gray-600 text-sm">{activeService.description}</p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {activeService.packages.map((pkg: any, idx: number) => (
+                {activeService.packages.map((pkg, idx) => (
                   <div 
                     key={idx} 
                     className={`bg-gray-50 border rounded-2xl p-6 flex flex-col justify-between transition-all ${

@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { Cpu, Lock, FileCode2, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Node.js REST API Development Services | Backend Integrations",
   description: "Custom Node.js REST API development for backend integrations, secure authentication, scalable endpoints, and Swagger documentation.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/api-development`,
-  },
-};
+  path: "/services/api-development",
+});
 
 export default function ApiServicePage() {
   return (

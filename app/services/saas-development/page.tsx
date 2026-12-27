@@ -1,13 +1,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { pageSeoData, siteConfig } from "@/lib/siteMetadata";
+import { pageSeoData } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { CheckCircle2, ArrowLeft, PhoneCall, Layers, Database, KeyRound } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: pageSeoData.saas.title,
   description: pageSeoData.saas.description,
-  alternates: { canonical: `${siteConfig.url}${pageSeoData.saas.path}` },
-};
+  path: pageSeoData.saas.path,
+});
 
 export default function SaaSDevelopmentPage() {
   return (

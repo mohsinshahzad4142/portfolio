@@ -30,8 +30,7 @@
     }
 
     return result;
-  } catch (error) {
-    console.error("Error submitting order:", error);
+  } catch {
 
     return {
       success: false,

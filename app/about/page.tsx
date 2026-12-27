@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink, CheckCircle2, Code2, GraduationCap, Award, Globe } from "lucide-react";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
-export const metadata: Metadata = {
-  title: "About Muhammad Mohsin Shahzad | Full Stack & AI Developer",
-  description:
-    "Full stack and AI developer building SaaS apps, dashboards and AI tools with Next.js, React, Node.js and Python. Based in Pakistan, working with global clients.",
-  alternates: { canonical: "/about" },
-};
+export const metadata: Metadata = createSeoMetadata({
+  title: "Muhammad Mohsin Shahzad",
+  description: "Muhammad Mohsin Shahzad is a full-stack developer in Pakistan who builds Next.js applications, SaaS products, and AI-powered tools for remote clients.",
+  path: "/about",
+});
 
 export default function AboutPage() {
 
@@ -180,7 +181,10 @@ export default function AboutPage() {
 
   return (
     <>
-
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Muhammad Mohsin Shahzad", url: "https://mohsinshahzad.vercel.app/about" },
+      ]} />
       <div className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-12 font-sans">
         
         {/* Profile & Main Heading */}

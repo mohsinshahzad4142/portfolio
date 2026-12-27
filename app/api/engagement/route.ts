@@ -214,8 +214,7 @@ export async function GET(request: NextRequest) {
       200,
       visitor.isNew
     );
-  } catch (error) {
-    console.error("Engagement GET error:", error);
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to load engagement statistics." },
@@ -328,8 +327,7 @@ export async function POST(request: NextRequest) {
       200,
       visitor.isNew
     );
-  } catch (error) {
-    console.error("Engagement POST error:", error);
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to update engagement." },

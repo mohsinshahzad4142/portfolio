@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { Cpu, Lock, FileCode2, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Python FastAPI Development | APIs & Microservices",
   description: "Develop scalable Python FastAPI services, asynchronous REST APIs, secure authentication, Pydantic validation, and production-ready microservices.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/python`,
-  },
-};
+  path: "/services/python",
+});
 
 export default function PythonServicePage() {
   return (

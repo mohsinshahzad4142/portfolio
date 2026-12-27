@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { CheckCircle2, ArrowRight, Code2, Zap, ShieldCheck, Cpu } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Hire a Next.js Full Stack Developer | Mohsin Shahzad",
   description: "Hire a Next.js full stack developer for production-ready web apps, authentication, database integrations and custom SaaS. Packages from $299.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/nextjs-full-stack-developer`,
-  },
-};
+  path: "/services/nextjs-full-stack-developer",
+});
 
 const packages = [
   {

@@ -28,7 +28,11 @@ export async function POST(request: Request) {
 
     let body: unknown;
     try {
-      body = await request.json();
+      const bodyText = await request.text();
+      if (Buffer.byteLength(bodyText, "utf8") > maxRequestBytes) {
+        return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+      }
+      body = JSON.parse(bodyText);
     } catch {
       return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
     }
@@ -96,7 +100,6 @@ export async function POST(request: Request) {
 
     const resendApiKey = process.env.RESEND_API_KEY;
     if (!resendApiKey) {
-      console.error("Contact message saved, but email notification is not configured.");
       return NextResponse.json({
         success: true,
         message: "Your message was saved, but the email notification could not be sent.",
@@ -113,7 +116,6 @@ export async function POST(request: Request) {
     });
 
     if (emailError) {
-      console.error("Contact notification email failed:", emailError.message);
       return NextResponse.json({
         success: true,
         message: "Your message was saved, but the email notification could not be sent.",
@@ -126,8 +128,7 @@ export async function POST(request: Request) {
       message: "Your message has been received. Thank you for reaching out!",
       notificationSent: true,
     });
-  } catch (error) {
-    console.error("Contact route failed:", error);
+  } catch {
     return NextResponse.json(
       { error: "Unable to send your message right now. Please try again later." },
       { status: 500 },

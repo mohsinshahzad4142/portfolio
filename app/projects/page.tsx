@@ -1,50 +1,44 @@
 import type { Metadata } from "next";
 import { getPublicProjects } from "@/lib/publicProjects";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import type { PublicProject } from "@/lib/publicProjects";
 import ProjectsListingClient from "./ProjectsListingClient";
 
 export const dynamic = "force-dynamic";
 
-const BASE_URL = "https://mohsinshahzad.vercel.app";
+export const metadata: Metadata = createSeoMetadata({
+  title: "Next.js Projects and Case Studies",
+  description: "Browse Next.js projects and case studies, including SaaS products, clinic systems, AI tools, and eCommerce apps built by Muhammad Mohsin Shahzad.",
+  path: "/projects",
+});
 
-export const metadata: Metadata = {
-  title: "Web Development Projects & Case Studies | Mohsin Shahzad",
-  description:
-    "Explore full-stack projects, Next.js applications, SaaS platforms, AI automation tools, and software development case studies by Muhammad Mohsin Shahzad.",
-  alternates: {
-    canonical: `${BASE_URL}/projects`,
-  },
-  openGraph: {
-    title: "Web Development Projects & Case Studies | Mohsin Shahzad",
-    description:
-      "Explore full-stack projects, Next.js applications, SaaS platforms, AI automation tools, and software development case studies by Muhammad Mohsin Shahzad.",
-    url: `${BASE_URL}/projects`,
-    siteName: "Muhammad Mohsin Shahzad Portfolio",
-    type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
-    title: "Web Development Projects & Case Studies | Mohsin Shahzad",
-    description:
-      "Explore full-stack projects, Next.js applications, SaaS platforms, AI automation tools, and software development case studies by Muhammad Mohsin Shahzad.",
-  },
-};
-
-export default async function ProjectsPage() {
+export default async function ProjectsPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] || "" : value || "";
+  const requestedSort = first(params.sort);
+  const initialFilters = {
+    query: first(params.q),
+    category: first(params.category) || "All",
+    technology: first(params.tech) || "All",
+    sort: ["title-asc", "title-desc", "views", "likes"].includes(requestedSort) ? requestedSort : "title-asc",
+  };
   let firestoreProjects: PublicProject[] = [];
 
   try {
     firestoreProjects = await getPublicProjects();
-  } catch (error) {
-    console.error("Projects listing: Unable to load Firestore projects:", error);
+  } catch {
   }
 
-  return <ProjectsListingClient firestoreProjects={firestoreProjects} />;
+  return (
+    <>
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Next.js Projects and Case Studies", url: "https://mohsinshahzad.vercel.app/projects" },
+      ]} />
+      <ProjectsListingClient firestoreProjects={firestoreProjects} initialFilters={initialFilters} />
+    </>
+  );
 }

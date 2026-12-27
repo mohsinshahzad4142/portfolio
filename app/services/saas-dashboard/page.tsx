@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { LayoutDashboard, Users, CreditCard, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "SaaS Dashboard Development Services | Admin Panels",
   description: "Custom SaaS admin dashboard development with interactive analytics, data tables, reporting, role-based access and subscription billing interfaces.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/saas-dashboard`,
-  },
-};
+  path: "/services/saas-dashboard",
+});
 
 export default function SaaSPage() {
   return (

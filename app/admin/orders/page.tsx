@@ -133,8 +133,7 @@ export default function AdminOrders() {
           setError("");
         }
       } catch (err: unknown) {
-        console.error("Orders fetch error:", err);
-        if (active) {
+            if (active) {
           setError(err instanceof Error ? err.message : "Could not load orders.");
         }
       } finally {
@@ -194,8 +193,7 @@ export default function AdminOrders() {
         })
       );
     } catch (err: unknown) {
-      console.error("Order update error:", err);
-      setActionError(err instanceof Error ? err.message : "Could not update order.");
+        setActionError(err instanceof Error ? err.message : "Could not update order.");
     } finally {
       setUpdatingId(null);
     }

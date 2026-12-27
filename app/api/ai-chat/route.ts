@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
 import { gateway, generateText } from "ai";
+import { checkRateLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 import { portfolioData } from "@/data";
 import { projectsData } from "@/data/projects";
@@ -8,56 +8,10 @@ import { servicesData } from "@/data/services";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const RATE_LIMIT = 8;
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const MAX_TRACKED_ADDRESSES = 4096;
 const MAX_MESSAGE_LENGTH = 700;
 const MAX_HISTORY_MESSAGES = 12;
+const MAX_BODY_BYTES = 16 * 1024;
 const CONTACT_REQUIRED_TOKEN = "[[CONTACT_REQUIRED]]";
-const rateLimitBuckets = new Map<string, { windowStart: number; count: number }>();
-
-function getClientAddress(request: Request) {
-  const trustedAddress = request.headers.get("x-real-ip");
-  if (trustedAddress) return trustedAddress.trim();
-
-  const forwardedAddresses = request.headers.get("x-forwarded-for");
-  if (forwardedAddresses) {
-    return forwardedAddresses.split(",").at(-1)?.trim() || "unknown";
-  }
-
-  return "unknown";
-}
-
-function checkRateLimit(address: string) {
-  const addressHash = createHash("sha256").update(address).digest("hex");
-  const now = Date.now();
-  const windowStart = Math.floor(now / RATE_WINDOW_MS) * RATE_WINDOW_MS;
-  const bucket = rateLimitBuckets.get(addressHash);
-  const count = bucket?.windowStart === windowStart ? bucket.count : 0;
-
-  if (count >= RATE_LIMIT) {
-    return {
-      allowed: false,
-      retryAfter: Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS - now) / 1000)),
-    };
-  }
-
-  rateLimitBuckets.delete(addressHash);
-  rateLimitBuckets.set(addressHash, { windowStart, count: count + 1 });
-
-  if (rateLimitBuckets.size > MAX_TRACKED_ADDRESSES) {
-    for (const [key, item] of rateLimitBuckets) {
-      if (now - item.windowStart >= RATE_WINDOW_MS * 2) rateLimitBuckets.delete(key);
-    }
-    while (rateLimitBuckets.size > MAX_TRACKED_ADDRESSES) {
-      const oldestAddress = rateLimitBuckets.keys().next().value;
-      if (!oldestAddress) break;
-      rateLimitBuckets.delete(oldestAddress);
-    }
-  }
-
-  return { allowed: true, retryAfter: 0 };
-}
 
 function contactResponse() {
   return {
@@ -75,10 +29,18 @@ function unavailableResponse() {
 }
 
 export async function POST(request: Request) {
-  let body: unknown;
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
 
+  let body: unknown;
   try {
-    body = await request.json();
+    const bodyText = await request.text();
+    if (Buffer.byteLength(bodyText, "utf8") > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+    }
+    body = JSON.parse(bodyText);
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
@@ -111,12 +73,22 @@ export async function POST(request: Request) {
     content: (message as { content: string }).content.trim(),
   }));
 
-  const rateLimit = checkRateLimit(getClientAddress(request));
+  let rateLimit;
+  try {
+    rateLimit = await checkRateLimit({
+      headers: request.headers,
+      scope: "portfolio-chat",
+      limit: 8,
+      windowMs: 10 * 60 * 1_000,
+    });
+  } catch {
+    return NextResponse.json(unavailableResponse(), { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
 
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: "You’ve reached the chat limit. Please try again shortly." },
-      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfter) } }
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
     );
   }
 
@@ -152,8 +124,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ reply: text.trim() }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) {
-    console.error("Portfolio chat generation failed:", error);
+  } catch {
     return NextResponse.json(unavailableResponse(), { headers: { "Cache-Control": "no-store" } });
   }
 }

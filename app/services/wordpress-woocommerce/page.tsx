@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Layout, Globe, Shield, ArrowRight } from "lucide-react";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 
-export const metadata = {
-  title: "Custom WordPress & WooCommerce Development | Muhammad Mohsin Shahzad",
+export const metadata = createSeoMetadata({
+  title: "Custom WooCommerce Development | WordPress",
   description: "Professional WordPress theme customization, speed optimization, Elementor design, and secure WooCommerce integrations.",
-  alternates: {
-    canonical: "https://mohsinshahzad.vercel.app/services/wordpress",
-  },
-};
+  path: "/services/wordpress-woocommerce",
+});
 
 export default function WordPressWooCommercePage() {
   return (

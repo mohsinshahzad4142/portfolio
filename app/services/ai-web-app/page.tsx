@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Cpu, Bot, Sparkles, ArrowRight } from "lucide-react";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 
-export const metadata = {
-  alternates: {
-    canonical: "https://mohsinshahzad.vercel.app/services/ai-web-app",
-  },
+export const metadata = createSeoMetadata({
   title: "Custom LLM Integration & RAG Development Services",
   description: "Custom LLM integration, RAG chatbots, LangChain pipelines and vector database solutions using Pinecone, Supabase Vector and Claude.",
-};
+  path: "/services/ai-web-app",
+});
 
 export default function AiPage() {
   return (

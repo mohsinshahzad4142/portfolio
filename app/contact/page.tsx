@@ -3,6 +3,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Mail, Phone, MessageSquare, Download, MapPin, Send, ExternalLink, QrCode, Copy } from "lucide-react";
@@ -73,6 +74,10 @@ export default function ContactPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-5xl mx-auto space-y-12">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Hire a Remote Web Developer", url: "https://mohsinshahzad.vercel.app/contact" },
+      ]} />
       <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors">
         <ArrowLeft size={14} /> Back to Home
       </Link>
@@ -81,7 +86,7 @@ export default function ContactPage() {
         <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-400 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-800/60">
           Get In Touch
         </span>
-        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">Contact & Digital Business Card</h1>
+        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">Hire a Remote Web Developer for Your Project</h1>
         <p className="text-xs md:text-sm text-slate-400 max-w-2xl">
           Connect directly via WhatsApp, send a direct message, or explore all professional freelance profiles and digital business card details.
         </p>

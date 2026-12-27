@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import Link from "next/link";
-import { 
-  MessageSquare, Users, Star, 
+import {
+  MessageSquare, Users, Star,
   BookOpen, ShoppingBag, Lock, LogOut, Upload, Shield, Activity,
   ArrowRight, Trash2, Plus, Mail, CheckCircle, Pencil, Clock, Loader2, Save, X
 } from "lucide-react";
@@ -176,6 +176,10 @@ export default function AdminDashboard() {
   const [projChallenge, setProjChallenge] = useState("");
   const [projSolution, setProjSolution] = useState("");
   const [projResult, setProjResult] = useState("");
+  const [projArchitecture, setProjArchitecture] = useState("");
+  const [availability, setAvailability] = useState({ available: true, label: "Available for projects" });
+  const [savingAvailability, setSavingAvailability] = useState(false);
+  const [availabilityMessage, setAvailabilityMessage] = useState("");
 
   // Firebase Firestore Data Collections State
   const [messages, setMessages] = useState<AdminRecord[]>([]);
@@ -206,7 +210,7 @@ export default function AdminDashboard() {
   const [generatingProposal, setGeneratingProposal] = useState(false);
   const [proposalError, setProposalError] = useState("");
 
- 
+
 
 
   const fetchAllFirebaseData = useCallback(async () => {
@@ -233,6 +237,14 @@ export default function AdminDashboard() {
 
       const getRecords = (name: string): AdminRecord[] =>
         collections.get(name) || [];
+
+      const savedAvailability = getRecords("site_settings").find((record) => record.id === "availability");
+      if (savedAvailability) {
+        setAvailability({
+          available: savedAvailability.available === true,
+          label: sanitizeVal(savedAvailability.label) || "Available for projects",
+        });
+      }
 
       // 1. Messages and legacy message collections
       const msgDocs = [
@@ -297,8 +309,7 @@ export default function AdminDashboard() {
       setCrmOrders(orderRecords);
 
     } catch (err) {
-      console.error("Admin data fetch error:", err);
-      alert("Could not load admin data. Please check your session and try again.");
+        alert("Could not load admin data. Please check your session and try again.");
     } finally {
       setLoadingData(false);
     }
@@ -318,8 +329,7 @@ export default function AdminDashboard() {
           await fetchAllFirebaseData();
         }
       } catch (error) {
-        console.error("Admin session verification failed:", error);
-      } finally {
+          } finally {
         if (active) setCheckingSession(false);
       }
     };
@@ -354,8 +364,7 @@ export default function AdminDashboard() {
       setIsAuthenticated(true);
       await fetchAllFirebaseData();
     } catch (error) {
-      console.error("Admin login failed:", error);
-      setLoginError("Login service is unavailable. Please try again.");
+        setLoginError("Login service is unavailable. Please try again.");
     }
   };
 
@@ -363,42 +372,81 @@ export default function AdminDashboard() {
     try {
       await fetch("/api/admin/logout", { method: "POST" });
     } catch (error) {
-      console.error("Admin logout request failed:", error);
     } finally {
       setAdminPassword("");
       setIsAuthenticated(false);
     }
   };
 
-  // Cloudinary Direct Image Upload
   const handleCloudinaryUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "blog" | "project") => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-    if (!cloudName) { alert("Set NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME in .env.local"); return; }
+    if (!new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]).has(file.type) || file.size > 10_000_000) {
+      alert("Choose a JPEG, PNG, WebP, or GIF image smaller than 10 MB.");
+      e.target.value = "";
+      return;
+    }
 
     setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "portfolio_preset");
-
     try {
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-        method: "POST",
-        body: formData
+      const configResponse = await fetch(`/api/cloudinary-signature?folder=${type}`, {
+        cache: "no-store",
+        credentials: "same-origin",
       });
-      const data = await res.json();
-      if (data.secure_url) {
-        if (type === "blog") setBlogImageUrl(data.secure_url);
-        if (type === "project") setProjImage(data.secure_url);
-        alert("Image successfully uploaded to Cloudinary!");
+      const config = await configResponse.json() as {
+        cloudName?: string;
+        apiKey?: string;
+        uploadPreset?: string;
+        folder?: string;
+        error?: string;
+      };
+      if (!configResponse.ok || !config.cloudName || !config.apiKey || !config.uploadPreset || !config.folder) {
+        throw new Error(config.error || "Signed image uploads are not configured.");
       }
-    } catch (err) {
-      console.error("Cloudinary upload error:", err);
-      alert("Image upload failed. Check Cloudinary cloud name, upload preset, and network.");
+
+      const timestamp = Math.floor(Date.now() / 1_000).toString();
+      const paramsToSign = {
+        folder: config.folder,
+        timestamp,
+        upload_preset: config.uploadPreset,
+      };
+      const signatureResponse = await fetch("/api/cloudinary-signature", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ folder: type, paramsToSign }),
+      });
+      const signatureData = await signatureResponse.json() as { signature?: string; error?: string };
+      if (!signatureResponse.ok || typeof signatureData.signature !== "string") {
+        throw new Error(signatureData.error || "Could not sign this upload.");
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("api_key", config.apiKey);
+      formData.append("folder", config.folder);
+      formData.append("timestamp", timestamp);
+      formData.append("upload_preset", config.uploadPreset);
+      formData.append("signature", signatureData.signature);
+
+      const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`, {
+        method: "POST",
+        body: formData,
+      });
+      const uploadData = await uploadResponse.json() as { secure_url?: string };
+      if (!uploadResponse.ok || typeof uploadData.secure_url !== "string" || new URL(uploadData.secure_url).protocol !== "https:") {
+        throw new Error("Cloudinary rejected the image upload.");
+      }
+
+      if (type === "blog") setBlogImageUrl(uploadData.secure_url);
+      if (type === "project") setProjImage(uploadData.secure_url);
+      alert("Image successfully uploaded to Cloudinary!");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Image upload failed.");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 
@@ -486,8 +534,7 @@ export default function AdminDashboard() {
 
       resetBlogForm();
     } catch (err) {
-      console.error("Firebase Blog error:", err);
-      alert("Error saving blog to Firestore.");
+        alert("Error saving blog to Firestore.");
     }
   };
 
@@ -505,6 +552,7 @@ export default function AdminDashboard() {
     setProjChallenge("");
     setProjSolution("");
     setProjResult("");
+    setProjArchitecture("");
     setShowProjectForm(false);
   };
 
@@ -522,6 +570,7 @@ export default function AdminDashboard() {
     setProjChallenge(sanitizeVal(project.challenge));
     setProjSolution(sanitizeVal(project.solution));
     setProjResult(sanitizeVal(project.result));
+    setProjArchitecture(sanitizeVal(project.architecture));
     setShowProjectForm(true);
     setBlogView("projects");
   };
@@ -566,7 +615,8 @@ export default function AdminDashboard() {
         tags: projTech.split(",").map((tag) => tag.trim()).filter(Boolean),
         challenge: projChallenge,
         solution: projSolution,
-        result: projResult
+        result: projResult,
+        architecture: projArchitecture
       };
 
       const response = await fetch("/api/admin/data", {
@@ -601,8 +651,7 @@ export default function AdminDashboard() {
 
       resetProjectForm();
     } catch (err) {
-      console.error("Firebase Project error:", err);
-      alert("Error saving Case Study.");
+        alert("Error saving Case Study.");
     }
   };
 
@@ -685,10 +734,30 @@ export default function AdminDashboard() {
 
       resetCrmForm();
     } catch (err: unknown) {
-      console.error("CRM lead save error:", err);
-      setCrmActionError(getErrorMessage(err, "Could not save CRM lead."));
+        setCrmActionError(getErrorMessage(err, "Could not save CRM lead."));
     } finally {
       setSavingCrmLead(false);
+    }
+  };
+
+  const saveAvailability = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSavingAvailability(true);
+    setAvailabilityMessage("");
+    try {
+      const response = await fetch("/api/admin/data", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ collection: "site_settings", id: "availability", data: availability }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Could not save availability.");
+      setAvailabilityMessage("Availability updated.");
+    } catch (error) {
+      setAvailabilityMessage(getErrorMessage(error, "Could not save availability."));
+    } finally {
+      setSavingAvailability(false);
     }
   };
 
@@ -722,8 +791,7 @@ export default function AdminDashboard() {
         )
       );
     } catch (err) {
-      console.error("Message status update error:", err);
-      alert("Could not update message status. Check the browser console.");
+    alert("Could not update message status. Please try again.");
     }
   };
   // Delete from Firebase
@@ -746,8 +814,7 @@ export default function AdminDashboard() {
 
         setList(list.filter(item => item.id !== id));
       } catch (err) {
-        console.error("Delete error:", err);
-        alert("Could not delete this record. Please try again.");
+            alert("Could not delete this record. Please try again.");
       }
     }
   };
@@ -815,8 +882,7 @@ export default function AdminDashboard() {
         )
       );
     } catch (error: unknown) {
-      console.error("Order update error:", error);
-      setOrderActionError(getErrorMessage(error, "Could not update order."));
+        setOrderActionError(getErrorMessage(error, "Could not update order."));
     } finally {
       setUpdatingOrderId(null);
     }
@@ -853,8 +919,7 @@ export default function AdminDashboard() {
 
       setProposalOutput(result.result || "");
     } catch (error: unknown) {
-      console.error("AI proposal generation error:", error);
-      setProposalError(getErrorMessage(error, "Could not generate proposal."));
+        setProposalError(getErrorMessage(error, "Could not generate proposal."));
     } finally {
       setGeneratingProposal(false);
     }
@@ -885,8 +950,7 @@ export default function AdminDashboard() {
 
       alert(approved ? "Review approved successfully." : "Review approval removed.");
     } catch (err) {
-      console.error("Review approval error:", err);
-      alert("Could not update review approval. Please try again.");
+        alert("Could not update review approval. Please try again.");
     }
   };
 
@@ -944,7 +1008,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 space-y-8 max-w-7xl mx-auto font-sans">
-      
+
       {/* Top Banner Feature Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-2xl bg-gradient-to-r from-blue-950/40 to-slate-900/80 border border-blue-500/30 p-6 space-y-4">
@@ -981,6 +1045,7 @@ export default function AdminDashboard() {
           <Link href="/admin/blogs" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Blog library</Link>
           <Link href="/admin/services" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Services</Link>
           <Link href="/admin/orders" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Bookings</Link>
+          <button type="button" onClick={() => setActiveTab("availability")} className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Availability</button>
           <Link href="/" className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold">Back to Website</Link>
           <button onClick={handleLogout} className="px-4 py-2 rounded-xl bg-red-600/10 text-red-400 border border-red-500/20 text-xs font-semibold flex items-center gap-2">
             <LogOut className="w-3.5 h-3.5" /> Logout
@@ -997,6 +1062,7 @@ export default function AdminDashboard() {
           { id: "reviews", label: `Reviews (${reviewsList.length})`, icon: Star },
           { id: "blogs", label: `Blogs (${blogs.length + projects.length})`, icon: BookOpen },
           { id: "orders", label: `Bookings (${orders.length})`, icon: ShoppingBag },
+          { id: "availability", label: "Availability", icon: Clock },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -1019,7 +1085,25 @@ export default function AdminDashboard() {
 
       {/* Dynamic Module Panels */}
       <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 min-h-[350px]">
-        
+        {activeTab === "availability" && (
+          <form onSubmit={saveAvailability} className="mx-auto max-w-2xl space-y-6">
+            <div>
+              <h3 className="text-base font-bold text-white">Public availability</h3>
+              <p className="mt-1 text-sm text-slate-400">This status appears in the site header. The Karachi clock updates automatically.</p>
+            </div>
+            <label className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-200">
+              <input type="checkbox" checked={availability.available} onChange={(event) => setAvailability((current) => ({ ...current, available: event.target.checked }))} className="h-4 w-4 accent-blue-500" />
+              Accepting new projects
+            </label>
+            <label className="block space-y-2 text-sm text-slate-300">
+              <span>Badge text</span>
+              <input type="text" maxLength={80} required value={availability.label} onChange={(event) => setAvailability((current) => ({ ...current, label: event.target.value }))} className="w-full rounded-xl border border-slate-800 bg-slate-950 p-3 text-white" />
+            </label>
+            {availabilityMessage && <p role="status" className="text-sm text-slate-300">{availabilityMessage}</p>}
+            <button type="submit" disabled={savingAvailability} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{savingAvailability ? "Saving…" : "Save availability"}</button>
+          </form>
+        )}
+
         {/* MESSAGES */}
         {activeTab === "messages" && (
           <div className="space-y-4">
@@ -1132,7 +1216,7 @@ export default function AdminDashboard() {
             {showBlogForm && (
               <form onSubmit={handlePublishBlog} className="p-5 bg-slate-950 border border-blue-500/30 rounded-2xl space-y-4 text-xs">
                 <h4 className="font-bold text-blue-400 text-sm">{editingBlogId ? "Edit Blog Post" : "New Blog Post"}</h4>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input type="text" placeholder="Blog Title" value={blogTitle} onChange={(e) => setBlogTitle(e.target.value)} className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
                   <input type="text" placeholder="URL Slug (e.g. building-web-apps-2026)" value={blogSlug} onChange={(e) => setBlogSlug(e.target.value)} className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
@@ -1151,7 +1235,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <input type="text" placeholder="Tags (comma separated, e.g. #Next.js, #React, #Python)" value={blogTags} onChange={(e) => setBlogTags(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white" />
-                
+
                 <textarea placeholder="Short Excerpt (Card Summary)" value={blogExcerpt} onChange={(e) => setBlogExcerpt(e.target.value)} maxLength={600} className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-white h-16" />
 
                 <textarea placeholder="Full Article Content (Markdown / HTML / Text)" value={blogContent} onChange={(e) => setBlogContent(e.target.value)} maxLength={100000} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-28" />
@@ -1224,7 +1308,11 @@ export default function AdminDashboard() {
                 <textarea placeholder="Challenge" value={projChallenge} onChange={(e) => setProjChallenge(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-20" />
                 <textarea placeholder="Solution" value={projSolution} onChange={(e) => setProjSolution(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-20" />
                 <textarea placeholder="Result" value={projResult} onChange={(e) => setProjResult(e.target.value)} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-20" />
-                
+                <label className="block space-y-2 text-slate-300">
+                  <span>Architecture diagram components (one confirmed component per line)</span>
+                  <textarea placeholder="Only enter components you can verify; leave blank to hide the diagram." value={projArchitecture} onChange={(e) => setProjArchitecture(e.target.value)} maxLength={4000} className="w-full p-3 rounded-xl bg-slate-900 border border-slate-800 text-white h-24" />
+                </label>
+
                 <div className="space-y-2 border border-slate-800 p-3 rounded-xl bg-slate-900/50">
                   <span className="font-semibold text-slate-300 block">Project Image (Cloudinary URL or Upload)</span>
                   <div className="flex gap-2">

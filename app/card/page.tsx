@@ -11,7 +11,7 @@ export default function CardPage() {
         title: "Mohsin Shahzad - Digital Business Card",
         text: "Full-Stack Web Developer & Graphic Designer",
         url: window.location.href,
-      }).catch(console.log);
+      }).catch(() => undefined);
     } else {
       navigator.clipboard.writeText(window.location.href);
       alert("🔗 Link copied to clipboard!");

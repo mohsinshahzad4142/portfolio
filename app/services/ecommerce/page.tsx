@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { ShoppingCart, Zap, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "eCommerce Development | Next.js & WooCommerce",
   description: "Build high-converting eCommerce stores with Next.js, Stripe, WooCommerce, and headless APIs. Get a fast, scalable storefront tailored to your business.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/ecommerce`,
-  },
-};
+  path: "/services/ecommerce",
+});
 
 export default function EcommerceServicePage() {
   return (
@@ -76,7 +74,7 @@ export default function EcommerceServicePage() {
           </p>
           <h3 className="text-lg font-bold text-white">What Is Needed to Start an Online Store Project?</h3>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Prepare product details, category structure, branding assets, shipping rules, tax requirements and preferred payment providers. Payment options depend on the merchant's country, provider eligibility and account approval.
+            Prepare product details, category structure, branding assets, shipping rules, tax requirements and preferred payment providers. Payment options depend on the merchant&apos;s country, provider eligibility and account approval.
           </p>
           <p className="text-sm text-slate-300">
             If you need a WordPress-based store, explore <Link href="/services/wordpress" className="text-emerald-400 underline hover:text-emerald-300">WordPress and WooCommerce development</Link>.

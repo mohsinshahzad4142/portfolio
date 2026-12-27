@@ -43,8 +43,7 @@ export async function GET() {
         },
       }
     );
-  } catch (error) {
-    console.error("Public reviews API error:", error);
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to load client reviews." },
@@ -126,8 +125,7 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error("Review submission error:", error);
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to submit your feedback. Please try again." },

@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 import { Server, Database, Code, ArrowRight } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "MERN Stack Development | MongoDB, React & Node.js",
   description: "Build scalable MERN stack applications using MongoDB, Express, React, and Node.js, with REST APIs, JWT authentication, and custom database design.",
-  alternates: {
-    canonical: `${siteConfig.url}/services/mern`,
-  },
-};
+  path: "/services/mern",
+});
 
 export default function MernServicePage() {
   return (

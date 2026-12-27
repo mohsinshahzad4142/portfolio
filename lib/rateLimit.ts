@@ -33,6 +33,9 @@ function getSigningKey(): string {
 }
 
 function getClientAddress(headers: Headers): string {
+  const realAddress = headers.get("x-real-ip")?.trim();
+  if (realAddress && isIP(realAddress) !== 0) return realAddress;
+
   const forwardedFor = headers.get("x-forwarded-for") || "";
   const addresses = forwardedFor
     .split(",")

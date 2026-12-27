@@ -235,6 +235,7 @@ export function HomeFooter() {
     <footer id="contact" className="border-t border-home-surface px-4 py-8 text-center sm:px-8">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-home-muted">
         <Link href="/card" className="transition hover:text-home-text">Digital business card</Link>
+        <Link href="/privacy" className="transition hover:text-home-text">Privacy</Link>
         <a href="https://www.upwork.com/freelancers/~0171c1dda123ee65e4" target="_blank" rel="noopener noreferrer" className="transition hover:text-home-text">Upwork</a>
         <a href="https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy" target="_blank" rel="noopener noreferrer" className="transition hover:text-home-text">PeoplePerHour</a>
         <a href="https://www.fiverr.com/s/9d2vwoA" target="_blank" rel="noopener noreferrer" className="transition hover:text-home-text">Fiverr</a>

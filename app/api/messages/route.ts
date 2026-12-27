@@ -28,8 +28,7 @@ export async function GET() {
       { messages },
       { status: 200, headers: { "Cache-Control": "private, no-store" } }
     );
-  } catch (error) {
-    console.error("Admin messages API error:", error);
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to retrieve messages." },

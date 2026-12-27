@@ -106,7 +106,7 @@ export async function POST(request: Request) {
 
     const bodyText = await request.text();
 
-    if (bodyText.length > 20000) {
+    if (Buffer.byteLength(bodyText, "utf8") > 20_000) {
       return NextResponse.json(
         { success: false, error: "Request is too large." },
         { status: 413 }
@@ -293,9 +293,7 @@ export async function POST(request: Request) {
       totalPrice,
       currency,
     });
-  } catch (error) {
-    console.error("Order creation error:", error);
-
+  } catch {
     return NextResponse.json(
       { success: false, error: "Unable to save the order. Please try again." },
       { status: 500 }

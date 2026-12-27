@@ -208,8 +208,7 @@ export default function MiniCrmPage() {
         sortByDate(normalizeCrmRecords(orderCollection?.records))
       );
     } catch (err: unknown) {
-      console.error("CRM fetch error:", err);
-      setError(getErrorMessage(err, "Could not load CRM records."));
+        setError(getErrorMessage(err, "Could not load CRM records."));
     } finally {
       setLoading(false);
     }

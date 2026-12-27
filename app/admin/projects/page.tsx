@@ -19,6 +19,7 @@ export default function AdminProjects() {
   const [challenge, setChallenge] = useState("");
   const [solution, setSolution] = useState("");
   const [result, setResult] = useState("");
+  const [architecture, setArchitecture] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +43,7 @@ export default function AdminProjects() {
         challenge,
         solution,
         result,
+        architecture,
         createdAt: new Date().toISOString()
       };
 
@@ -73,9 +75,9 @@ export default function AdminProjects() {
       setChallenge("");
       setSolution("");
       setResult("");
-    } catch (error) {
-      console.error("Error adding project:", error);
-      alert("Failed to save project to Firestore.");
+      setArchitecture("");
+    } catch {
+        alert("Failed to save project to Firestore.");
     } finally {
       setLoading(false);
     }
@@ -185,6 +187,10 @@ export default function AdminProjects() {
             <div className="space-y-1">
               <label className="text-slate-300 font-bold">Result / Key Takeaway</label>
               <textarea rows={2} placeholder="What was the ultimate outcome?" value={result} onChange={(e) => setResult(e.target.value)} className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-slate-300 font-bold">Architecture components (one verified component per line)</label>
+              <textarea rows={3} maxLength={4000} placeholder="Leave blank to keep the architecture diagram hidden." value={architecture} onChange={(e) => setArchitecture(e.target.value)} className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-cyan-500" />
             </div>
           </div>
 

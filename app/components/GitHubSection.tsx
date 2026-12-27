@@ -159,9 +159,8 @@ export default function GitHubSection() {
             setRepos(data);
           }
         }
-      } catch (err) {
-        console.log("Using cached/fallback GitHub repositories due to network/rate limit.");
-      }
+      } catch {
+          }
     }
     fetchGitHubRepos();
   }, []);

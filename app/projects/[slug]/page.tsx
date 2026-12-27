@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -7,7 +6,10 @@ import EngagementViewTracker from "@/app/components/EngagementViewTracker";
 import { getProjectCaseStudyBySlug, projectCaseStudyCatalog } from "@/data/projectCaseStudyCatalog";
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
 import { getPublicProjects, type PublicProject } from "@/lib/publicProjects";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import ProjectShareButton from "../ProjectShareButton";
+import CaseStudyMedia from "../CaseStudyMedia";
 
 const BASE_URL = "https://mohsinshahzad.vercel.app";
 
@@ -55,9 +57,8 @@ async function loadProject(slug: string) {
     try {
       const { getPublicProjectBySlug } = await import("@/lib/publicProjects");
       firestoreProject = await getPublicProjectBySlug(slug);
-    } catch (error) {
-      console.warn("Project case study: Firestore lookup failed:", error);
-    }
+    } catch {
+      }
   }
 
   if (!catalogProject && !firestoreProject) return null;
@@ -82,11 +83,19 @@ async function loadProject(slug: string) {
     built: firestoreProject?.solution || catalogProject?.built || "",
     features: catalogProject?.features || [],
     result: firestoreProject?.result || catalogProject?.result || "",
+    architecture: firestoreProject?.architecture || "",
     stack: tags,
     screenshots,
     liveUrl: getExternalUrl(firestoreProject?.liveUrl) || getExternalUrl(catalogProject?.liveUrl),
     codeUrl: getExternalUrl(firestoreProject?.githubUrl) || getExternalUrl(catalogProject?.githubUrl),
   };
+}
+
+function getCaseStudyTitle(project: Awaited<ReturnType<typeof loadProject>>) {
+  if (!project) return "Project Case Study";
+  const technology = project.stack.find((item) => /next\.js|react|node|python|fastapi|wordpress|firebase|supabase/i.test(item)) || project.stack[0] || "Web Development";
+  const suffix = ` in ${technology}`;
+  return `${project.title.slice(0, Math.max(1, 59 - suffix.length)).trimEnd()}${suffix}`;
 }
 
 export async function generateMetadata({
@@ -105,33 +114,17 @@ export async function generateMetadata({
     };
   }
 
-  const canonical = `${BASE_URL}/projects/${encodeURIComponent(normalizedSlug)}`;
   const description = project.description || `Case study for ${project.title}.`;
   const imageUrl = optimizeCloudinaryImageUrl(project.screenshots[0] || `${BASE_URL}/mohsin2.webp`);
 
-  return {
-    title: `${project.title} | Project Case Study`,
-    description: description.slice(0, 160),
-    alternates: { canonical },
-    openGraph: {
-      title: `${project.title} | Project Case Study`,
-      description: description.slice(0, 160),
-      url: canonical,
-      type: "article",
-      siteName: "Muhammad Mohsin Shahzad Portfolio",
-      images: [{ url: imageUrl, alt: project.title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${project.title} | Project Case Study`,
-      description: description.slice(0, 160),
-      images: [imageUrl],
-    },
-  };
-}
-
-function MissingDetail({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-slate-400">{children} <span className="text-amber-300">Not provided yet.</span></p>;
+  return createSeoMetadata({
+    title: getCaseStudyTitle(project),
+    description,
+    path: `/projects/${encodeURIComponent(normalizedSlug)}`,
+    image: imageUrl,
+    imageAlt: `${project.title} case study built with ${project.stack.join(", ") || "web technologies"}`,
+    type: "article",
+  });
 }
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -143,28 +136,25 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const projectNeighbors = await getProjectNeighbors(normalizedSlug);
 
   const projectUrl = `${BASE_URL}/projects/${encodeURIComponent(normalizedSlug)}`;
+  const caseStudyTitle = getCaseStudyTitle(project);
   const projectSchema = {
     "@context": "https://schema.org",
-    "@type": "CreativeWork",
-    name: project.title,
+    "@type": "Article",
+    headline: caseStudyTitle,
     description: project.description || undefined,
-    genre: project.category || undefined,
+    articleSection: project.category || undefined,
     url: projectUrl,
     mainEntityOfPage: projectUrl,
     author: { "@id": `${BASE_URL}/#person` },
   };
 
-  const missingItems = [
-    !project.problem && "Problem / challenge",
-    !project.built && "What was built",
-    project.stack.length === 0 && "Technology used",
-    project.screenshots.length === 0 && "Screenshots",
-    !project.liveUrl && "Live link",
-    !project.codeUrl && "Code link",
-  ].filter(Boolean) as string[];
-
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-5xl mx-auto space-y-12">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: `${BASE_URL}/` },
+        { name: "Projects", url: `${BASE_URL}/projects` },
+        { name: project.title, url: projectUrl },
+      ]} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -182,12 +172,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             {project.category}
           </span>
         )}
-        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">{project.title}</h1>
-        {project.description ? (
-          <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">{project.description}</p>
-        ) : (
-          <MissingDetail>Project summary:</MissingDetail>
-        )}
+        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">{caseStudyTitle}</h1>
+        <p className="text-sm font-semibold text-slate-400">{project.title}</p>
+        {project.description ? <p className="max-w-2xl text-sm leading-relaxed text-slate-300">{project.description}</p> : null}
         <div className="flex flex-wrap gap-3 pt-2">
           {project.liveUrl ? (
             <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500">
@@ -207,20 +194,22 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
       </header>
 
-      <section aria-label="Project case study" className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <article className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
-          <h2 className="text-sm font-bold text-red-400 uppercase tracking-wider flex items-center gap-2">
-            <Layers size={16} /> Problem
-          </h2>
-          {project.problem ? <p className="text-sm text-slate-300 leading-relaxed">{project.problem}</p> : <MissingDetail>Problem / challenge:</MissingDetail>}
-        </article>
-        <article className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
-          <h2 className="text-sm font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-            <ShieldCheck size={16} /> What I Built
-          </h2>
-          {project.built ? <p className="text-sm text-slate-300 leading-relaxed">{project.built}</p> : <MissingDetail>Build details:</MissingDetail>}
-        </article>
-      </section>
+      {(project.problem || project.built) && (
+        <section aria-label="Project case study" className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {project.problem ? (
+            <article className="space-y-3 rounded-3xl border border-slate-800 bg-slate-900/80 p-6">
+              <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-red-400"><Layers size={16} /> Problem</h2>
+              <p className="text-sm leading-relaxed text-slate-300">{project.problem}</p>
+            </article>
+          ) : null}
+          {project.built ? (
+            <article className="space-y-3 rounded-3xl border border-slate-800 bg-slate-900/80 p-6">
+              <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-emerald-400"><ShieldCheck size={16} /> Solution</h2>
+              <p className="text-sm leading-relaxed text-slate-300">{project.built}</p>
+            </article>
+          ) : null}
+        </section>
+      )}
 
       {project.features.length > 0 && (
         <section className="bg-slate-900/80 border border-slate-800 p-6 md:p-8 rounded-3xl space-y-6" aria-labelledby="features-heading">
@@ -245,44 +234,16 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </section>
       )}
 
-      <section className="space-y-4" aria-labelledby="technology-heading">
-        <h2 id="technology-heading" className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-          <Cpu size={16} className="text-blue-400" /> Technology Used
-        </h2>
-        {project.stack.length > 0 ? (
+      {project.stack.length > 0 ? (
+        <section className="space-y-4" aria-labelledby="technology-heading">
+          <h2 id="technology-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-400"><Cpu size={16} className="text-blue-400" /> Technology Used</h2>
           <div className="flex flex-wrap gap-2">
-            {project.stack.map((item) => (
-              <span key={item} className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200">{item}</span>
-            ))}
+            {project.stack.map((item) => <span key={item} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200">{item}</span>)}
           </div>
-        ) : (
-          <MissingDetail>Technology details:</MissingDetail>
-        )}
-      </section>
+        </section>
+      ) : null}
 
-      <section className="space-y-4" aria-labelledby="screenshots-heading">
-        <h2 id="screenshots-heading" className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-          <CheckCircle2 size={16} className="text-blue-400" /> Screenshots
-        </h2>
-        {project.screenshots.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {project.screenshots.map((screenshot, index) => (
-              <a key={`${screenshot}-${index}`} href={screenshot} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
-                <Image
-                  src={optimizeCloudinaryImageUrl(screenshot)}
-                  alt={`${project.title} screenshot ${index + 1}`}
-                  width={1200}
-                  height={800}
-                  unoptimized
-                  className="w-full aspect-video object-cover"
-                />
-              </a>
-            ))}
-          </div>
-        ) : (
-          <MissingDetail>Project screenshots:</MissingDetail>
-        )}
-      </section>
+      <CaseStudyMedia title={project.title} screenshots={project.screenshots.map(optimizeCloudinaryImageUrl)} architecture={project.architecture} />
 
       {(projectNeighbors.previous || projectNeighbors.next) && (
         <nav aria-label="Project navigation" className="flex items-center justify-between gap-4 border-y border-slate-800 py-5">
@@ -299,16 +260,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </Link>
           ) : <span />}
         </nav>
-      )}
-
-      {missingItems.length > 0 && (
-        <section className="p-6 rounded-3xl bg-slate-900/80 border border-amber-900/50 space-y-3" aria-labelledby="missing-details-heading">
-          <h2 id="missing-details-heading" className="text-sm font-bold text-amber-300 uppercase tracking-wider">Details still needed</h2>
-          <p className="text-sm text-slate-400">These case-study details are not in the project information currently available:</p>
-          <ul className="list-disc pl-5 text-sm text-slate-300 space-y-1">
-            {missingItems.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </section>
       )}
 
       <div className="p-8 rounded-3xl bg-slate-900 border border-slate-800 text-center space-y-4">
