@@ -4,7 +4,7 @@
 }
 
 export const ENGAGEMENT_BASELINES: Record<string, EngagementStats> = {
-  "portfolio-site": { views: 856, likes: 39 },
+  "portfolio-site": { views: 1048, likes: 40 },
 
   "smart-clinic-erp": { views: 856, likes: 142 },
   "ai-resume-studio": { views: 640, likes: 98 },
