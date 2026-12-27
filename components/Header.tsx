@@ -3,11 +3,38 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import useSWR from "swr";
 import SiteExperienceControls from "@/components/SiteExperienceControls";
 import CommandPalette from "@/components/CommandPalette";
 
+type Availability = { available: boolean; label: string };
+
+const fetcher = async (url: string): Promise<Availability> => {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Availability could not be loaded.");
+  return response.json();
+};
+
 export default function Header() {
   const pathname = usePathname();
+  const [karachiTime, setKarachiTime] = useState("");
+  const { data: availability } = useSWR<Availability>("/api/availability", fetcher, {
+    fallbackData: { available: true, label: "Available for projects" },
+    refreshInterval: 60_000,
+  });
+
+  useEffect(() => {
+    const updateKarachiTime = () => setKarachiTime(new Intl.DateTimeFormat("en-PK", {
+      timeZone: "Asia/Karachi",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).format(new Date()));
+    updateKarachiTime();
+    const interval = window.setInterval(updateKarachiTime, 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
   const isHome = pathname === "/";
   const navLinks = [
     { name: "Home", href: "/" },
@@ -29,13 +56,20 @@ export default function Header() {
   return (
     <header className={headerClass}>
       <div className={containerClass}>
-        <Link href="/" className={`group flex items-center ${isHome ? "gap-2.5" : "gap-3"}`}>
+        <Link href="/" className={`group flex min-w-0 items-center ${isHome ? "gap-2.5" : "gap-3"}`}>
           <span className={isHome ? "relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-home-accent/60 bg-home-surface transition group-hover:border-home-accent sm:h-9 sm:w-9" : "relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-blue-500/80 bg-slate-900 transition-colors group-hover:border-blue-400"}>
             <Image src="/mohsin2.webp" alt="Mohsin Shahzad" fill sizes="36px" className="object-cover" />
           </span>
           <span className="flex flex-col text-left">
             <span className={isHome ? "whitespace-nowrap text-sm font-semibold leading-tight tracking-tight text-home-text transition group-hover:text-home-accent" : "whitespace-nowrap text-sm font-extrabold leading-tight tracking-tight text-white transition-colors group-hover:text-blue-400 md:text-base"}>Mohsin Shahzad</span>
             <span className={isHome ? "hidden text-[10px] font-medium uppercase tracking-wider text-home-muted sm:block" : "text-[10px] font-semibold uppercase tracking-wider text-slate-400"}>Full Stack &amp; AI Dev</span>
+            <span className="mt-1 flex items-center gap-1 text-sm leading-none text-slate-300" title={availability?.label || "Available for projects"}>
+              <span className={`inline-flex max-w-32 items-center gap-1 truncate rounded-full border px-1.5 py-1 ${availability?.available ? "border-emerald-500/30 text-emerald-300" : "border-slate-700 text-slate-300"}`}>
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${availability?.available ? "bg-emerald-400" : "bg-slate-500"}`} aria-hidden="true" />
+                <span className="truncate">{availability?.label || "Available for projects"}</span>
+              </span>
+              <time className="hidden whitespace-nowrap text-slate-400 sm:inline">PKT {karachiTime || "--:--"}</time>
+            </span>
           </span>
         </Link>
 
@@ -49,11 +83,11 @@ export default function Header() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <CommandPalette />
           <Link
             href="/book-call"
-            className={isHome ? "whitespace-nowrap rounded-full bg-home-accent px-2 py-2.5 text-xs font-semibold text-home-text transition hover:brightness-110 sm:px-4" : "whitespace-nowrap rounded-xl bg-blue-600 px-2 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-500 sm:px-4"}
+            className={isHome ? "hidden whitespace-nowrap rounded-full bg-home-accent px-2 py-2.5 text-xs font-semibold text-home-text transition hover:brightness-110 sm:inline-flex sm:px-4" : "hidden whitespace-nowrap rounded-xl bg-blue-600 px-2 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-500 sm:inline-flex sm:px-4"}
           >
             {isHome ? "Book a call" : "Book Call"}
           </Link>

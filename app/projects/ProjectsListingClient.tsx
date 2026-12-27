@@ -221,7 +221,15 @@ const initialProjects: ProjectCardData[] = [
   }
 ];
 
-export default function ProjectsListingClient({ firestoreProjects }: { firestoreProjects: FirestoreProject[] }) {
+type ProjectFilters = { query: string; category: string; technology: string; sort: string };
+
+export default function ProjectsListingClient({
+  firestoreProjects,
+  initialFilters,
+}: {
+  firestoreProjects: FirestoreProject[];
+  initialFilters: ProjectFilters;
+}) {
   const [projects, setProjects] = useState<ProjectCardData[]>(() => {
     const mergedProjects = [...initialProjects];
 
@@ -265,25 +273,13 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
 
     return mergedProjects;
   });
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All");
-  const [technologyFilter, setTechnologyFilter] = useState("All");
-  const [sortOption, setSortOption] = useState("title-asc");
-  const [filtersReady, setFiltersReady] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.query);
+  const [categoryFilter, setCategoryFilter] = useState(initialFilters.category);
+  const [technologyFilter, setTechnologyFilter] = useState(initialFilters.technology);
+  const [sortOption, setSortOption] = useState(initialFilters.sort);
   const [shareMessage, setShareMessage] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedSort = params.get("sort");
-    setSearchQuery(params.get("q") || "");
-    setCategoryFilter(params.get("category") || "All");
-    setTechnologyFilter(params.get("tech") || "All");
-    setSortOption(["title-asc", "title-desc", "views", "likes"].includes(requestedSort || "") ? requestedSort! : "title-asc");
-    setFiltersReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!filtersReady) return;
     const params = new URLSearchParams();
     if (searchQuery.trim()) params.set("q", searchQuery.trim());
     if (categoryFilter !== "All") params.set("category", categoryFilter);
@@ -291,7 +287,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
     if (sortOption !== "title-asc") params.set("sort", sortOption);
     const query = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
-  }, [categoryFilter, filtersReady, searchQuery, sortOption, technologyFilter]);
+  }, [categoryFilter, searchQuery, sortOption, technologyFilter]);
 
   const categories = Array.from(new Set(projects.map((project) => project.category))).sort((a, b) => a.localeCompare(b));
   const technologies = Array.from(new Set(projects.flatMap((project) => project.stack))).sort((a, b) => a.localeCompare(b));
@@ -373,8 +369,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
           })
         );
       } catch (error) {
-        console.error("Project engagement load failed:", error);
-      }
+          }
     };
 
     loadEngagement();
@@ -411,8 +406,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
         )
       );
     } catch (error) {
-      console.error("Project like failed:", error);
-    }
+      }
   };
 
   return (
@@ -425,7 +419,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
         <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-400 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-800/60">
           Source Code & Case Studies
         </span>
-        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">All Projects & GitHub Repositories</h1>
+        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">Next.js Projects and Case Studies</h1>
         <p className="text-xs md:text-sm text-slate-400 max-w-2xl">
           Explore my complete collection of web applications, SaaS products, Python microservices, and live source code repositories. Click Live Demo or interact with likes!
         </p>
@@ -483,7 +477,9 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
                     <Eye size={12} className="text-blue-400" /> {p.views}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleLike(p.id)}
+                    aria-label={`Like ${p.title}`}
                     className="flex items-center gap-1 bg-slate-950 hover:bg-slate-800 px-2.5 py-1 rounded-full border border-slate-800 text-slate-300 transition-all active:scale-95"
                   >
                     <Heart size={12} className="text-red-500 fill-red-500/20" /> {p.likes}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MessageSquare, Bot, X, Send } from "lucide-react";
 
 export default function FloatingWidgets() {
@@ -9,6 +9,12 @@ export default function FloatingWidgets() {
     { text: "Hi! I am Muhammad Mohsin Shahzad's AI Assistant. Ask me anything about his skills, projects, or services!", isBot: true }
   ]);
   const [input, setInput] = useState("");
+
+  useEffect(() => {
+    const openAssistant = () => setIsAiOpen(true);
+    window.addEventListener("open-portfolio-assistant", openAssistant);
+    return () => window.removeEventListener("open-portfolio-assistant", openAssistant);
+  }, []);
 
   const handleSend = () => {
     if (!input.trim()) return;
@@ -52,20 +58,20 @@ export default function FloatingWidgets() {
       
       {/* AI ASSISTANT CHAT WINDOW */}
       {isAiOpen && (
-        <div className="w-80 md:w-96 bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-96 animate-in slide-in-from-bottom-5 duration-200">
+        <div id="portfolio-ai-assistant" role="dialog" aria-modal="false" aria-labelledby="portfolio-ai-title" className="w-80 md:w-96 bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-96 animate-in slide-in-from-bottom-5 duration-200">
           <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-blue-600/20 text-blue-400 flex items-center justify-center">
                 <Bot size={18} />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-white">Mohsin AI Assistant</h4>
+                <h4 id="portfolio-ai-title" className="text-xs font-bold text-white">Mohsin AI Assistant</h4>
                 <p className="text-[10px] text-emerald-400 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Online
                 </p>
               </div>
             </div>
-            <button onClick={() => setIsAiOpen(false)} className="text-slate-400 hover:text-white p-1">
+            <button type="button" onClick={() => setIsAiOpen(false)} aria-label="Close chat" className="text-slate-400 hover:text-white p-1">
               <X size={18} />
             </button>
           </div>
@@ -85,11 +91,12 @@ export default function FloatingWidgets() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSend()}
+              onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229 && handleSend()}
+              aria-label="Ask the AI assistant a question"
               placeholder="Ask about MERN, Next.js, pricing, AI..."
               className="flex-1 bg-slate-900 border border-slate-800 text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500"
             />
-            <button onClick={handleSend} className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-500 transition-colors">
+            <button type="button" onClick={handleSend} aria-label="Send message" className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-500 transition-colors">
               <Send size={14} />
             </button>
           </div>
@@ -112,6 +119,9 @@ export default function FloatingWidgets() {
         {/* AI ASSISTANT BUTTON */}
         <button
           onClick={() => setIsAiOpen(!isAiOpen)}
+          aria-label={isAiOpen ? "Close AI Assistant" : "Open AI Assistant"}
+          aria-controls="portfolio-ai-assistant"
+          aria-expanded={isAiOpen}
           className="p-3.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 transition-all hover:scale-105 flex items-center justify-center"
           title="Open AI Assistant"
         >
