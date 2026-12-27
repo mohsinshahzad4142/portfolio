@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ArrowRight, ArrowUpRight, Eye, Heart } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, Eye, Heart } from "lucide-react";
 import HeroBackdrop from "@/app/components/HeroBackdrop";
 
 type Availability = { available: boolean; label: string };
@@ -144,6 +144,13 @@ export default function HomeHero() {
             >
               View projects <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("open-portfolio-assistant"))}
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-home-accent/50 px-5 text-sm font-semibold text-home-text transition hover:bg-home-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
+            >
+              Open AI assistant <Bot size={16} aria-hidden="true" />
+            </button>
             <Link
               href="/book-call"
               className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-home-surface px-5 text-sm font-semibold text-home-text transition hover:border-home-accent/60 hover:bg-home-surface/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
