@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calculator, Code2, Cpu, ExternalLink, Heart, Search, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Calculator, Code2, Cpu, ExternalLink, Heart, QrCode, Search, ShieldCheck, UserCheck, Zap } from "lucide-react";
 
 export interface HomeProject {
   id: string;
@@ -191,20 +191,32 @@ export function HomeProjects({ projects, onLike }: { projects: HomeProject[]; on
 
 export function HomeResources() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-20 sm:px-8">
-      <SectionHeading eyebrow="Free developer resources" title="Tools for your website" />
+    <section id="resources" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-20 sm:px-8">
+      <SectionHeading eyebrow="Tools & pages" title="Free tools, business card & profile" description="Two free tools for your website, plus the card and profile I share with clients." />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/tools/audit" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50">
+        <Link href="/tools/audit" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
           <Search size={20} className="text-home-accent" aria-hidden="true" />
           <h3 className="mt-5 text-lg font-semibold text-home-text">AI SEO Audit Tool</h3>
           <p className="mt-2 text-sm leading-relaxed text-home-muted">Analyze technical SEO bottlenecks, speed score, and schema readiness in seconds.</p>
           <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">Run free audit <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
         </Link>
-        <Link href="/tools/calculator" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50">
+        <Link href="/tools/calculator" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
           <Calculator size={20} className="text-home-accent" aria-hidden="true" />
           <h3 className="mt-5 text-lg font-semibold text-home-text">ROI &amp; Growth Calculator</h3>
           <p className="mt-2 text-sm leading-relaxed text-home-muted">Estimate revenue boost and growth impact of upgrading to a high-speed web application.</p>
           <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">Open calculator <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
+        </Link>
+        <Link href="/card" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
+          <QrCode size={20} className="text-home-accent" aria-hidden="true" />
+          <h3 className="mt-5 text-lg font-semibold text-home-text">Digital Business Card</h3>
+          <p className="mt-2 text-sm leading-relaxed text-home-muted">A scannable mobile card with QR sharing, contact details and a one-tap CV download.</p>
+          <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">Open business card <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
+        </Link>
+        <Link href="/mohsin" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
+          <UserCheck size={20} className="text-home-accent" aria-hidden="true" />
+          <h3 className="mt-5 text-lg font-semibold text-home-text">Freelance Profile</h3>
+          <p className="mt-2 text-sm leading-relaxed text-home-muted">A client-ready profile with experience, marketplace links and credentials in one place.</p>
+          <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">View profile <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
         </Link>
       </div>
     </section>
@@ -235,6 +247,7 @@ export function HomeFooter() {
     <footer id="contact" className="border-t border-home-surface px-4 py-8 text-center sm:px-8">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-home-muted">
         <Link href="/card" className="transition hover:text-home-text">Digital business card</Link>
+        <Link href="/mohsin" className="transition hover:text-home-text">Freelance profile</Link>
         <Link href="/privacy" className="transition hover:text-home-text">Privacy</Link>
         <a href="https://www.upwork.com/freelancers/~0171c1dda123ee65e4" target="_blank" rel="noopener noreferrer" className="transition hover:text-home-text">Upwork</a>
         <a href="https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy" target="_blank" rel="noopener noreferrer" className="transition hover:text-home-text">PeoplePerHour</a>
