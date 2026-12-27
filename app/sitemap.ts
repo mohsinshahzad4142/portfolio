@@ -27,6 +27,9 @@ const indexableRoutes = [
   "/services/nextjs-seo",
   "/services/python",
   "/projects",
+  "/blog",
+  "/resources",
+  "/book-call",
   "/changelog",
   "/privacy",
   "/calculator",
@@ -51,8 +54,10 @@ function makeEntry(url: string, priority: number, changeFrequency: "weekly" | "m
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const lastModified = new Date();
   const entries: MetadataRoute.Sitemap = indexableRoutes.map((route) => ({
     ...makeEntry(`${BASE_URL}${route === "/" ? "/" : route}`, route === "/" ? 1 : route === "/services" || route === "/projects" || route === "/blog" ? 0.9 : 0.7),
+    lastModified,
   }));
 
   const projectSlugs = new Set(projectCaseStudyCatalog.map((project) => project.slug));

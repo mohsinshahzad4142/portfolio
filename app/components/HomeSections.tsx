@@ -48,7 +48,7 @@ const credentials = [
   { title: "WordPress", issuer: "DigiSkills.pk", id: "7DXJ7YXMK" },
 ];
 
-const faqs = [
+export const homeFaqs = [
   {
     question: "What tech stack do you use for full-stack web applications?",
     answer: "I primarily specialize in Next.js (App Router), React, TypeScript, Node.js, Express, Python (FastAPI), along with PostgreSQL, MongoDB, and Supabase for backend and database management.",
@@ -216,7 +216,7 @@ export function HomeFAQ() {
     <section id="faq" className="mx-auto max-w-4xl scroll-mt-28 px-4 pb-20 pt-8 sm:px-8 md:pb-24">
       <SectionHeading eyebrow="A few answers" title="Frequently asked questions" description="Everything you need to know before starting a project." />
       <div className="space-y-3">
-        {faqs.map((faq, index) => (
+        {homeFaqs.map((faq, index) => (
           <details key={faq.question} open={index === 0} data-visual-card data-reveal className="group rounded-2xl border border-home-surface bg-home-surface/40 px-5 py-1 open:border-home-accent/35">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-4 text-sm font-medium text-home-text marker:content-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
               {faq.question}

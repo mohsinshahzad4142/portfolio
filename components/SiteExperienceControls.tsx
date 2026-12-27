@@ -120,7 +120,11 @@ function applyAppearance(theme: ThemeChoice, brightness: number) {
   root.style.setProperty("--site-surface-adjustment-color", brightness < 100 ? "#000000" : "#ffffff");
 }
 
-export default function SiteExperienceControls() {
+export default function SiteExperienceControls({ variant = "default" }: { variant?: "home" | "default" }) {
+  const isHome = variant === "home";
+  const iconButtonClass = isHome
+    ? "inline-flex size-10 items-center justify-center rounded-full border border-home-surface bg-home-surface/40 text-home-muted transition hover:border-home-accent/50 hover:text-home-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
+    : "inline-flex size-9 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-200 transition hover:border-blue-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:size-10";
   const [menuOpen, setMenuOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(getSavedTheme);
@@ -249,7 +253,7 @@ export default function SiteExperienceControls() {
         aria-label="Open appearance controls"
         aria-expanded={appearanceOpen}
         aria-controls="site-appearance-panel"
-        className="inline-flex size-9 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-200 transition hover:border-blue-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:size-10"
+        className={iconButtonClass}
       >
         <Sun size={17} aria-hidden="true" />
       </button>
@@ -261,10 +265,16 @@ export default function SiteExperienceControls() {
         aria-expanded={menuOpen}
         aria-haspopup="dialog"
         aria-controls="site-fullscreen-menu"
-        className="inline-flex size-9 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-200 transition hover:border-blue-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:size-10"
+        className={`${iconButtonClass}${isHome ? " lg:hidden" : ""}`}
       >
-        <Grip size={19} className="hidden md:block" aria-hidden="true" />
-        <Menu size={19} className="md:hidden" aria-hidden="true" />
+        {isHome ? (
+          <Menu size={19} aria-hidden="true" />
+        ) : (
+          <>
+            <Grip size={19} className="hidden md:block" aria-hidden="true" />
+            <Menu size={19} className="md:hidden" aria-hidden="true" />
+          </>
+        )}
       </button>
 
       {mounted && createPortal(

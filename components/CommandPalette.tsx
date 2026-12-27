@@ -55,7 +55,8 @@ const siteActions = [
   { id: "change-theme", title: "Change theme", description: "Switch between light and dark themes", action: "change-theme" as const },
 ];
 
-export default function CommandPalette() {
+export default function CommandPalette({ variant = "default" }: { variant?: "home" | "default" }) {
+  const isHome = variant === "home";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -160,11 +161,23 @@ export default function CommandPalette() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search the site (Ctrl+K)"
-        className="inline-flex size-9 items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-200 transition hover:border-blue-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:h-10 sm:w-auto sm:px-3"
+        className={
+          isHome
+            ? "inline-flex size-10 items-center justify-center gap-2 rounded-full border border-home-surface bg-home-surface/40 text-home-muted transition hover:border-home-accent/50 hover:text-home-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent sm:w-auto sm:px-3.5"
+            : "inline-flex size-9 items-center justify-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-200 transition hover:border-blue-400/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 sm:h-10 sm:w-auto sm:px-3"
+        }
       >
-        <Search size={16} aria-hidden="true" />
-        <span className="hidden text-xs font-medium sm:inline">Search</span>
-        <kbd className="hidden rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline">Ctrl K</kbd>
+        <Search size={15} aria-hidden="true" />
+        <span className={`hidden font-medium sm:inline ${isHome ? "text-sm" : "text-xs"}`}>Search</span>
+        <kbd
+          className={
+            isHome
+              ? "hidden rounded-md border border-home-surface px-1.5 py-0.5 font-mono text-[10px] text-home-muted sm:inline"
+              : "hidden rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline"
+          }
+        >
+          ⌘K
+        </kbd>
       </button>
 
       {open && (
