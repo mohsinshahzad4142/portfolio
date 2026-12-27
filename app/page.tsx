@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
 import HomePageClient from "@/app/HomePageClient";
-import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import { homeFaqs } from "@/app/components/HomeSections";
+import JsonLd from "@/app/components/JsonLd";
+import { getFaqSchema } from "@/lib/siteMetadata";
+import { getPublicProjects, type PublicProject } from "@/lib/publicProjects";
 import { createSeoMetadata } from "@/lib/seoMetadata";
-import { getFaqSchema, siteConfig } from "@/lib/siteMetadata";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = createSeoMetadata({
-  title: "Freelance Full Stack Developer in Pakistan | Mohsin Shahzad",
-  description: "Full stack & AI developer in Pakistan building Next.js web apps, SaaS dashboards and AI tools for global clients. Explore projects, services and book a call.",
+  title: "Muhammad Mohsin Shahzad | Full Stack Developer, Pakistan",
+  description: "Muhammad Mohsin Shahzad is a full stack developer in Pakistan building Next.js web apps, SaaS dashboards and AI tools for clients worldwide.",
   path: "/",
-  keywords: ["freelance full stack developer", "Next.js developer Pakistan", "hire React developer", "AI web app developer", "SaaS development"],
+  keywords: ["Muhammad Mohsin Shahzad", "full stack developer in Pakistan", "Next.js developer Pakistan", "hire React developer", "AI web app developer", "SaaS development"],
 });
 
-export default function HomePage() {
+export default async function HomePage() {
+  let firestoreProjects: PublicProject[] = [];
+
+  try {
+    firestoreProjects = await getPublicProjects();
+  } catch {
+    // The featured projects still render when the project database is unavailable.
+  }
+
   return (
     <>
-      <BreadcrumbJsonLd items={[{ name: "Home", url: `${siteConfig.url}/` }]} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(getFaqSchema(homeFaqs)).replace(/</g, "\\u003c") }}
-      />
-      <HomePageClient />
+      <JsonLd data={getFaqSchema(homeFaqs)} />
+      <HomePageClient firestoreProjects={firestoreProjects} />
     </>
   );
 }

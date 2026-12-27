@@ -7,6 +7,7 @@ import { getProjectCaseStudyBySlug, projectCaseStudyCatalog } from "@/data/proje
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
 import { getPublicProjects, type PublicProject } from "@/lib/publicProjects";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import { getRelatedServicesForProject } from "@/lib/internalLinks";
 import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import ProjectShareButton from "../ProjectShareButton";
 import CaseStudyMedia from "../CaseStudyMedia";
@@ -124,6 +125,7 @@ export async function generateMetadata({
     image: imageUrl,
     imageAlt: `${project.title} case study built with ${project.stack.join(", ") || "web technologies"}`,
     type: "article",
+    keywords: project.stack.length > 0 ? project.stack : undefined,
   });
 }
 
@@ -137,6 +139,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   const projectUrl = `${BASE_URL}/projects/${encodeURIComponent(normalizedSlug)}`;
   const caseStudyTitle = getCaseStudyTitle(project);
+  const relatedServices = getRelatedServicesForProject({
+    slug: normalizedSlug,
+    stack: project.stack,
+    category: project.category,
+  });
   const projectSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -270,6 +277,18 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <Link href="/book-call" className="inline-block px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition-colors">
           Book 30-Min Discovery Call
         </Link>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <span className="text-xs text-slate-400">Related services:</span>
+          {relatedServices.map((service) => (
+            <Link
+              key={service.href}
+              href={service.href}
+              className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-blue-500/60 hover:text-white"
+            >
+              {service.label}
+            </Link>
+          ))}
+        </div>
       </div>
     </main>
   );

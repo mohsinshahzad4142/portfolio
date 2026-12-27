@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineCollection, defineConfig, fields } from "v0-cms/config";
+import { defaultSchema, defineCollection, defineConfig, fields } from "v0-cms/config";
 
 export default defineConfig({
   collections: {
@@ -12,6 +12,14 @@ export default defineConfig({
         answer: fields.textarea(),
         page: z.enum(["services"]),
         order: z.number().int().min(0),
+      }),
+    }),
+    blog: defineCollection({
+      label: "Blog drafts",
+      titleField: "title",
+      schema: defaultSchema.extend({
+        seoTitle: z.string().optional(),
+        seoDescription: z.string().optional(),
       }),
     }),
   },

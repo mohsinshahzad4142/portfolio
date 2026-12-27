@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import ServiceSchema from "@/app/components/ServiceSchema";
 import { Cpu, Lock, FileCode2, ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = createSeoMetadata({
@@ -12,6 +13,12 @@ export const metadata: Metadata = createSeoMetadata({
 export default function ApiServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <ServiceSchema
+        name="Node.js REST API Development"
+        serviceType="Node.js REST API and backend integration development"
+        description="Custom Node.js REST API development for backend integrations, secure authentication, scalable endpoints, and Swagger documentation."
+        path="/services/api-development"
+      />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/60">
           Backend & Microservices
@@ -27,17 +34,17 @@ export default function ApiServicePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Cpu className="text-emerald-400" size={24} />
-          <h3 className="text-base font-bold text-white">Scalable Node.js API Endpoints</h3>
+          <h2 className="text-base font-bold text-white">Scalable Node.js API Endpoints</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Efficient Node.js API endpoints designed to handle application requests and backend integration workflows.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <FileCode2 className="text-blue-400" size={24} />
-          <h3 className="text-base font-bold text-white">Swagger / OpenAPI Documentation</h3>
+          <h2 className="text-base font-bold text-white">Swagger / OpenAPI Documentation</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Clear API specifications and interactive documentation to help frontend applications integrate with backend endpoints.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Lock className="text-purple-400" size={24} />
-          <h3 className="text-base font-bold text-white">Secure API Authentication</h3>
+          <h2 className="text-base font-bold text-white">Secure API Authentication</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Secure token authentication, password hashing, rate limiting, and CORS policy setups.</p>
         </div>
       </div>

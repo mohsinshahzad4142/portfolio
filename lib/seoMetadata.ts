@@ -13,6 +13,21 @@ type SeoMetadataInput = {
 };
 
 const DEFAULT_SOCIAL_IMAGE = "/og-image.png";
+const MAX_TITLE_LENGTH = 60;
+const MAX_DESCRIPTION_LENGTH = 155;
+
+export function absoluteUrl(path: string) {
+  return new URL(path, siteConfig.url).toString();
+}
+
+function truncateAtWord(value: string, limit: number) {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (normalized.length <= limit) return normalized;
+  const cut = normalized.slice(0, limit - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  const trimmed = (lastSpace > 12 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:|\-–—]+$/, "");
+  return `${trimmed}…`;
+}
 
 export function createSeoMetadata({
   title,
@@ -24,12 +39,13 @@ export function createSeoMetadata({
   index = true,
   keywords,
 }: SeoMetadataInput): Metadata {
-  const canonical = new URL(path, siteConfig.url).toString();
-  const socialImage = new URL(image, siteConfig.url).toString();
-  const cleanDescription = description.replace(/\s+/g, " ").trim().slice(0, 160);
+  const canonical = absoluteUrl(path);
+  const socialImage = absoluteUrl(image);
+  const cleanTitle = truncateAtWord(title, MAX_TITLE_LENGTH);
+  const cleanDescription = truncateAtWord(description, MAX_DESCRIPTION_LENGTH);
 
   return {
-    title,
+    title: cleanTitle,
     description: cleanDescription,
     ...(keywords?.length ? { keywords } : {}),
     alternates: { canonical },
@@ -45,7 +61,7 @@ export function createSeoMetadata({
       },
     },
     openGraph: {
-      title,
+      title: cleanTitle,
       description: cleanDescription,
       url: canonical,
       siteName: `${siteConfig.shortName} — Portfolio`,
@@ -55,7 +71,7 @@ export function createSeoMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: cleanTitle,
       description: cleanDescription,
       images: [{ url: socialImage, alt: imageAlt }],
     },
@@ -70,7 +86,39 @@ export function createBreadcrumbJsonLd(items: Array<{ name: string; url: string 
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: item.url,
+      item: item.url.startsWith("http") ? item.url : absoluteUrl(item.url),
     })),
+  };
+}
+
+export function createServiceJsonLd({
+  name,
+  serviceType,
+  description,
+  path,
+}: {
+  name: string;
+  serviceType: string;
+  description: string;
+  path: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${absoluteUrl(path)}#service`,
+    name,
+    serviceType,
+    description: description.replace(/\s+/g, " ").trim(),
+    url: absoluteUrl(path),
+    provider: {
+      "@type": "Person",
+      "@id": `${siteConfig.url}/#person`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+    areaServed: {
+      "@type": "Place",
+      name: "Worldwide",
+    },
   };
 }

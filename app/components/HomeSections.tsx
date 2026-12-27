@@ -192,13 +192,13 @@ export function HomeProjects({ projects, onLike }: { projects: HomeProject[]; on
 export function HomeResources() {
   return (
     <section id="resources" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-20 sm:px-8">
-      <SectionHeading eyebrow="Tools & pages" title="Free tools, business card & profile" description="Two free tools for your website, plus the card and profile I share with clients." />
+      <SectionHeading eyebrow="Tools & pages" title="Free tools, business card & profile" description="Free tools and resources, plus the card and profile I share with clients." />
       <div className="grid gap-4 sm:grid-cols-2">
         <Link href="/tools/audit" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
           <Search size={20} className="text-home-accent" aria-hidden="true" />
-          <h3 className="mt-5 text-lg font-semibold text-home-text">AI SEO Audit Tool</h3>
-          <p className="mt-2 text-sm leading-relaxed text-home-muted">Analyze technical SEO bottlenecks, speed score, and schema readiness in seconds.</p>
-          <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">Run free audit <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
+          <h3 className="mt-5 text-lg font-semibold text-home-text">Technical SEO Review</h3>
+          <p className="mt-2 text-sm leading-relaxed text-home-muted">See how a technical SEO and performance review is scoped, and what gets checked before changes.</p>
+          <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-home-accent">See what gets checked <ArrowRight size={15} className="transition group-hover:translate-x-1" aria-hidden="true" /></span>
         </Link>
         <Link href="/tools/calculator" data-visual-card data-reveal className="group rounded-3xl border border-home-surface bg-home-surface/40 p-6 transition hover:border-home-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent">
           <Calculator size={20} className="text-home-accent" aria-hidden="true" />
@@ -246,6 +246,8 @@ export function HomeFooter() {
   return (
     <footer id="contact" className="border-t border-home-surface px-4 py-8 text-center sm:px-8">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-3 text-sm text-home-muted">
+        <Link href="/about" className="transition hover:text-home-text">About</Link>
+        <Link href="/blog" className="transition hover:text-home-text">Blog</Link>
         <Link href="/card" className="transition hover:text-home-text">Digital business card</Link>
         <Link href="/mohsin" className="transition hover:text-home-text">Freelance profile</Link>
         <Link href="/privacy" className="transition hover:text-home-text">Privacy</Link>

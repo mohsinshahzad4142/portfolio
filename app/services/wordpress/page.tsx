@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Layout, Globe, Shield, ArrowRight } from "lucide-react";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import ServiceSchema from "@/app/components/ServiceSchema";
 
 export const metadata = createSeoMetadata({
   title: "WordPress & WooCommerce Development Services",
@@ -11,6 +12,12 @@ export const metadata = createSeoMetadata({
 export default function WordPressServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <ServiceSchema
+        name="WordPress & WooCommerce Development"
+        serviceType="WordPress and WooCommerce website development"
+        description="Get custom WordPress and WooCommerce development, Elementor customization, website speed optimization, and secure eCommerce integrations."
+        path="/services/wordpress"
+      />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400 bg-amber-950/60 px-3 py-1 rounded-full border border-amber-800/60">
           CMS & WordPress
@@ -26,17 +33,17 @@ export default function WordPressServicePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Layout className="text-amber-400" size={24} />
-          <h3 className="text-base font-bold text-white">Elementor & Custom UI</h3>
+          <h2 className="text-base font-bold text-white">Elementor &amp; Custom UI</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Pixel-perfect custom responsive layouts with drag-and-drop client management capability.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Globe className="text-blue-400" size={24} />
-          <h3 className="text-base font-bold text-white">Speed & Security Audit</h3>
+          <h2 className="text-base font-bold text-white">Speed &amp; Security Audit</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Database optimization, WP Rocket caching setup, malware protection, and speed acceleration.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Shield className="text-emerald-400" size={24} />
-          <h3 className="text-base font-bold text-white">WooCommerce Stores</h3>
+          <h2 className="text-base font-bold text-white">WooCommerce Stores</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Product variation configurations, payment gateways, shipping rules, and automated invoice plugins.</p>
         </div>
       </div>

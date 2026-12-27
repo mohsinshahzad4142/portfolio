@@ -80,9 +80,9 @@ export const serviceCatalog = [
 
 export const pageSeoData = {
   home: {
-    title: "Freelance Full Stack Developer in Pakistan | Mohsin Shahzad",
-    description: "Freelance full-stack developer in Pakistan building Next.js apps, SaaS products, and AI tools for businesses worldwide. View case studies or discuss your project.",
-    h1: "Full stack systems and AI tools, built to ship.",
+    title: "Muhammad Mohsin Shahzad | Full Stack Developer, Pakistan",
+    description: "Muhammad Mohsin Shahzad is a full stack developer in Pakistan building Next.js web apps, SaaS dashboards and AI tools for clients worldwide.",
+    h1: "Full stack developer in Pakistan, building Next.js apps and AI tools.",
     path: "/"
   },
   nextjs: {
@@ -134,9 +134,9 @@ export const pageSeoData = {
     path: "/services/nextjs-seo"
   },
   audit: {
-    title: "Free SEO Audit Tool | Check Your Website Instantly",
-    description: "Run a free AI-powered SEO audit. Check technical SEO, speed, meta tags and AI readiness in seconds. No signup needed.",
-    h1: "Free AI SEO Audit Tool",
+    title: "Technical SEO & Performance Review | Mohsin Shahzad",
+    description: "How a technical SEO and performance review is scoped: crawlability, metadata, structured data and Core Web Vitals checks.",
+    h1: "SEO & Performance Audit",
     path: "/tools/audit"
   },
   roiCalculator: {

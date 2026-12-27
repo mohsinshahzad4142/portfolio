@@ -63,7 +63,6 @@ const pageGroups = [
       { label: "Calculator", href: "/calculator" },
       { label: "Changelog", href: "/changelog" },
       { label: "Digital business card", href: "/card" },
-      { label: "Digital card", href: "/digital-card" },
       { label: "Freelance profile", href: "/mohsin" },
       { label: "Status", href: "/status" },
       { label: "Client portal", href: "/portal" },

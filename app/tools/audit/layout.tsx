@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { createSeoMetadata } from "@/lib/seoMetadata";
 
 export const metadata: Metadata = createSeoMetadata({
-  title: "Free AI SEO & Performance Audit Tool | Mohsin Shahzad",
-  description: "Check website SEO, technical performance, metadata coverage, and structured data readiness with this free AI SEO audit tool.",
+  title: "Technical SEO & Performance Review | Mohsin Shahzad",
+  description: "How a technical SEO and performance review is scoped: crawlability, metadata, structured data and Core Web Vitals checks.",
   path: "/tools/audit",
+  index: false,
 });
 
 export default function AuditLayout({

@@ -252,6 +252,8 @@ export default function ServicesSection() {
         </div>
       </div>
 
+      <h2 className="sr-only">Web development services by category</h2>
+
       {/* Services Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {filteredServices.map((service) => (

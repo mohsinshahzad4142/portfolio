@@ -2,29 +2,28 @@ import type { Metadata } from "next";
 import BlogListingClient from "./BlogListingClient";
 import { getPublishedBlogs } from "@/lib/publicBlogs";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import { siteConfig } from "@/lib/siteMetadata";
 import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
 export const dynamic = "force-dynamic";
 
 const blogTitle = "Developer Blog | Muhammad Mohsin Shahzad";
-const blogDescription = "Explore practical tutorials, technology insights, and guides on Next.js, full-stack development, AI automation, and software engineering.";
+const blogDescription = "Practical tutorials and guides on Next.js, full-stack development, AI automation and technical SEO from Muhammad Mohsin Shahzad.";
 
 export async function generateMetadata(): Promise<Metadata> {
+  let blogs: Awaited<ReturnType<typeof getPublishedBlogs>> = [];
+
   try {
-    const blogs = await getPublishedBlogs();
-    if (blogs.length === 0) {
-      return {
-        title: blogTitle,
-        description: blogDescription,
-        alternates: { canonical: "https://mohsinshahzad.vercel.app/blog" },
-        robots: { index: false, follow: true },
-      };
-    }
+    blogs = await getPublishedBlogs();
   } catch {
+    blogs = [];
+  }
+
+  if (blogs.length === 0) {
     return {
       title: blogTitle,
       description: blogDescription,
-      alternates: { canonical: "https://mohsinshahzad.vercel.app/blog" },
+      alternates: { canonical: `${siteConfig.url}/blog` },
       robots: { index: false, follow: true },
     };
   }
@@ -81,8 +80,8 @@ export default async function BlogPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <BreadcrumbJsonLd items={[
-        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
-        { name: "Blog", url: "https://mohsinshahzad.vercel.app/blog" },
+        { name: "Home", url: `${siteConfig.url}/` },
+        { name: "Blog", url: `${siteConfig.url}/blog` },
       ]} />
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
@@ -113,7 +112,7 @@ export default async function BlogPage() {
             </h2>
 
             <p className="text-slate-400 mt-3">
-              New articles will appear here after publishing from Admin.
+              New articles will appear here once they are published.
             </p>
           </div>
         )}

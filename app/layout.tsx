@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono"
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   ...createSeoMetadata({
-    title: "Freelance Full Stack Developer in Pakistan | Mohsin Shahzad",
-    description: "Freelance full-stack developer in Pakistan building Next.js apps, SaaS products, and AI tools for businesses worldwide. View case studies or discuss your project.",
+    title: "Muhammad Mohsin Shahzad | Full Stack Developer, Pakistan",
+    description: "Muhammad Mohsin Shahzad is a full stack developer in Pakistan building Next.js web apps, SaaS dashboards and AI tools for clients worldwide.",
     path: "/",
     keywords: siteConfig.keywords,
   }),

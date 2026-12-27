@@ -95,15 +95,6 @@ export const projectCaseStudyCatalog: ProjectCaseStudyCatalogEntry[] = [
     githubUrl: "https://github.com/mohsinshahzad4142/mohsinai",
   },
   {
-    slug: "mohsinai-agent",
-    title: "Mohsin AI Agent",
-    category: "Automation Agent",
-    description: "Autonomous agent microservice designed for processing data tasks and automated workflows.",
-    stack: ["Python", "FastAPI", "AI"],
-    liveUrl: "https://mohsinai-agent.vercel.app",
-    githubUrl: "https://github.com/mohsinshahzad4142/mohsinai-agent",
-  },
-  {
     slug: "ai-seo-orchestrator",
     title: "AI SEO Orchestrator",
     category: "AI & Automation",

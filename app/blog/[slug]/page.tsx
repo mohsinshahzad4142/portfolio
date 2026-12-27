@@ -1,16 +1,20 @@
-import { getPublishedBlogPost } from "@/lib/publicBlogs";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import type { Metadata } from "next";
+import Link from "next/link";
 import Image from "next/image";
-import { notFound } from 'next/navigation';
+import { notFound } from "next/navigation";
+import { Content } from "v0-cms/react";
+import { getBlogPostSlug, getPublishedBlogPost, getBlogPostTags } from "@/lib/publicBlogs";
+import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
 import { createSeoMetadata } from "@/lib/seoMetadata";
-import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
+import { getRelatedServicesForPost } from "@/lib/internalLinks";
+import { siteConfig } from "@/lib/siteMetadata";
+import JsonLd from "@/app/components/JsonLd";
+import { createBreadcrumbJsonLd } from "@/lib/seoMetadata";
 
 interface BlogPost {
   id?: string;
   title: string;
-  slug: string;
+  slug?: string;
   content: string;
   excerpt?: string;
   tags?: string[] | string;
@@ -18,6 +22,7 @@ interface BlogPost {
   coverImage?: string;
   seoTitle?: string;
   seoDescription?: string;
+  source: "firestore" | "cms";
 }
 
 function parseBlogDate(value: unknown): Date | null {
@@ -58,11 +63,22 @@ function parseBlogDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function stripMarkdown(value: string): string {
+  return value
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`[^`]*`/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[#>*_~\-]+/g, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-// 1. Dynamic Metadata & OpenGraph Tags (2026 Best Practices for SEO & Social Sharing)
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
 
@@ -78,48 +94,50 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     const rawDescription =
       (typeof post.seoDescription === "string" && post.seoDescription.trim()) ||
-      post.excerpt || post.content || "";
+      post.excerpt ||
+      stripMarkdown(post.content || "");
 
     const description = rawDescription
       .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 200);
+      .trim();
 
     const title = post.title?.trim() || "Article";
+    const titleWithSuffix = `${title} | Mohsin Shahzad`;
     const metadataCandidate =
       (typeof post.seoTitle === "string" && post.seoTitle.trim()) ||
-      `${title} | Mohsin Shahzad`;
-    const metadataTitle = metadataCandidate.slice(0, 59).trimEnd();
+      (titleWithSuffix.length <= 60 ? titleWithSuffix : title);
     const imageUrl = optimizeCloudinaryImageUrl(
-      post.coverImage || "https://mohsinshahzad.vercel.app/mohsin2.webp",
+      post.coverImage || `${siteConfig.url}/og-image.png`,
     );
+    const tags = getBlogPostTags(post.tags);
 
     return createSeoMetadata({
-      title: metadataTitle,
+      title: metadataCandidate,
       description,
       path: `/blog/${encodeURIComponent(slug)}`,
       image: imageUrl,
       imageAlt: title,
       type: "article",
+      keywords: tags.length > 0 ? tags : undefined,
     });
-  } catch (error) {
-
+  } catch {
     return {
       title: "Article Unavailable | Muhammad Mohsin Shahzad",
       robots: { index: false, follow: false },
     };
   }
 }
-// 2. Fetch Blog Post Data on Server
+
 async function getBlogPost(slug: string): Promise<BlogPost | null> {
   try {
-    return await getPublishedBlogPost(slug) as BlogPost | null;
+    return (await getPublishedBlogPost(slug)) as BlogPost | null;
   } catch (error) {
     console.error("Error fetching blog post:", error);
     return null;
   }
 }
+
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params;
   const post = await getBlogPost(slug);
@@ -128,44 +146,56 @@ export default async function BlogPostPage({ params }: Props) {
     notFound();
   }
 
+  const postSlug = getBlogPostSlug(post) || slug;
+  const postUrl = `${siteConfig.url}/blog/${encodeURIComponent(postSlug)}`;
   const articleDescription = (
     (typeof post.seoDescription === "string" && post.seoDescription.trim()) ||
-    post.excerpt || post.content || ""
+    post.excerpt ||
+    stripMarkdown(post.content || "")
   )
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 200);
+    .trim();
 
   const publishedDate = parseBlogDate(post.createdAt);
+  const datePublished = publishedDate ? publishedDate.toISOString() : undefined;
+  const tags = getBlogPostTags(post.tags);
+  const relatedServices = getRelatedServicesForPost({ title: post.title, tags: post.tags });
 
   const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
     headline: post.title,
     description: articleDescription,
-    image: optimizeCloudinaryImageUrl(post.coverImage || "https://mohsinshahzad.vercel.app/mohsin2.webp"),
-    author: { "@id": "https://mohsinshahzad.vercel.app/#person" },
-    publisher: { "@id": "https://mohsinshahzad.vercel.app/#person" },
-    mainEntityOfPage: `https://mohsinshahzad.vercel.app/blog/${encodeURIComponent(slug)}`,
-    datePublished: publishedDate && !Number.isNaN(publishedDate.getTime())
-      ? publishedDate.toISOString()
-      : undefined,
+    image: optimizeCloudinaryImageUrl(post.coverImage || `${siteConfig.url}/og-image.png`),
+    author: {
+      "@type": "Person",
+      "@id": `${siteConfig.url}/#person`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+    publisher: {
+      "@type": "Person",
+      "@id": `${siteConfig.url}/#person`,
+      name: siteConfig.name,
+    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
+    url: postUrl,
+    inLanguage: "en",
+    datePublished,
+    dateModified: datePublished,
+    ...(tags.length > 0 ? { keywords: tags.join(", ") } : {}),
   };
+
+  const breadcrumbSchema = createBreadcrumbJsonLd([
+    { name: "Home", url: `${siteConfig.url}/` },
+    { name: "Blog", url: `${siteConfig.url}/blog` },
+    { name: post.title, url: postUrl },
+  ]);
 
   return (
     <div className="min-h-screen bg-white text-gray-900 font-sans selection:bg-blue-100 selection:text-blue-900">
-      <BreadcrumbJsonLd items={[
-        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
-        { name: "Blog", url: "https://mohsinshahzad.vercel.app/blog" },
-        { name: post.title, url: `https://mohsinshahzad.vercel.app/blog/${encodeURIComponent(slug)}` },
-      ]} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(articleSchema).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={[breadcrumbSchema, articleSchema]} />
       {/* Navbar */}
       <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -182,52 +212,77 @@ export default async function BlogPostPage({ params }: Props) {
 
       {/* Main Content */}
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-24">
-        <div className="mb-8">
-          {publishedDate && (
-            <p className="text-sm text-blue-600 font-semibold mb-2">
-              {publishedDate.toLocaleDateString('en-US', {
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </p>
-          )}
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight mb-6">
-            {post.title}
-          </h1>
+        <article>
+          <div className="mb-8">
+            {publishedDate && (
+              <p className="text-sm text-blue-600 font-semibold mb-2">
+                {publishedDate.toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </p>
+            )}
+            <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight mb-6">
+              {post.title}
+            </h1>
 
-          {post.tags && post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-8">
-              {(Array.isArray(post.tags)
-                ? post.tags
-                : typeof post.tags === "string"
-                  ? post.tags.split(",").map((t: string) => t.trim()).filter(Boolean)
-                  : []
-              ).map((tag: string, idx: number) => (
-                <span
-                  key={idx}
-                  className="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full font-medium"
-                >
-                  {tag}
-                </span>
-              ))}
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-8">
+                {tags.map((tag: string, idx: number) => (
+                  <span
+                    key={idx}
+                    className="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full font-medium"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Cloudinary Cover Image Preview */}
+            {post.coverImage && (
+              <div className="mb-10 overflow-hidden rounded-2xl border border-gray-100 shadow-sm bg-gray-50">
+                <Image src={optimizeCloudinaryImageUrl(post.coverImage)} alt={post.title} width={1200} height={675} unoptimized sizes="(max-width: 768px) 100vw, 1200px" className="w-full h-auto object-cover max-h-[450px]" />
+              </div>
+            )}
+          </div>
+
+          <hr className="border-gray-100 mb-10" />
+
+          {/* Article Body */}
+          {post.source === "cms" ? (
+            <Content markdown={post.content} className="cms-article text-gray-700 leading-relaxed" />
+          ) : (
+            <div className="prose prose-lg max-w-none text-gray-700 leading-relaxed space-y-6 whitespace-pre-wrap">
+              {post.content}
             </div>
           )}
+        </article>
 
-          {/* Cloudinary Cover Image Preview */}
-          {post.coverImage && (
-            <div className="mb-10 overflow-hidden rounded-2xl border border-gray-100 shadow-sm bg-gray-50">
-              <Image src={optimizeCloudinaryImageUrl(post.coverImage)} alt={post.title} width={1200} height={675} unoptimized sizes="(max-width: 768px) 100vw, 1200px" className="w-full h-auto object-cover max-h-[450px]" />
-            </div>
-          )}
-        </div>
-
-        <hr className="border-gray-100 mb-10" />
-
-        {/* Article Body */}
-        <div className="prose prose-lg max-w-none text-gray-700 leading-relaxed space-y-6 whitespace-pre-wrap">
-          {post.content}
-        </div>
+        <aside className="mt-14 rounded-2xl border border-gray-200 bg-gray-50 p-6" aria-label="Related services">
+          <h2 className="text-lg font-bold text-gray-900">Related services</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Need help implementing this in your own project?
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {relatedServices.map((service) => (
+              <Link
+                key={service.href}
+                href={service.href}
+                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-800 transition-colors hover:border-blue-500 hover:text-blue-600"
+              >
+                {service.label}
+              </Link>
+            ))}
+            <Link
+              href="/contact"
+              className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500"
+            >
+              Contact Muhammad
+            </Link>
+          </div>
+        </aside>
 
         <div className="mt-16 pt-8 border-t border-gray-100 flex items-center justify-between">
           <Link href="/blog" className="text-blue-600 hover:text-blue-700 font-medium text-sm">

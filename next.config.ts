@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/**": ["./.v0-cms/**/*.md"],
+  },
   async headers() {
     return [
       {
@@ -24,6 +27,17 @@ const nextConfig: NextConfig = {
         source: '/index.html',
         destination: '/',
         permanent: true, // یہ 301 پرمیننٹ ری ڈائریکٹ ہے جو SEO کے لیے بہترین ہے
+      },
+      // Duplicate URLs consolidated to the canonical page.
+      {
+        source: '/digital-card',
+        destination: '/card',
+        permanent: true,
+      },
+      {
+        source: '/projects/mohsinai-agent',
+        destination: '/projects/mohsin-ai-freelancer-assistant',
+        permanent: true,
       },
       // اگر آپ کا کوئی پرانا سیکشن لنک یا پیج ہو، اسے یہاں ایڈ کر سکتے ہیں:
       // {

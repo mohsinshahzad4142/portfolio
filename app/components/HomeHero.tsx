@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ArrowRight, ArrowUpRight, Bot, Eye, Heart } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, Heart } from "lucide-react";
 import HeroBackdrop from "@/app/components/HeroBackdrop";
 
 type Availability = { available: boolean; label: string };
@@ -43,7 +43,6 @@ export default function HomeHero() {
       revalidateOnFocus: false,
     },
   );
-  const portfolioViews = engagement?.stats?.["portfolio-site"]?.views ?? 1048;
   const portfolioLikes = engagement?.stats?.["portfolio-site"]?.likes ?? 40;
   const hasLikedPortfolio = engagement?.liked?.["portfolio-site"] === true;
   const [isTogglingLike, setIsTogglingLike] = useState(false);
@@ -54,7 +53,7 @@ export default function HomeHero() {
 
     const nextLiked = !hasLikedPortfolio;
     const optimistic = (current?: PortfolioEngagement): PortfolioEngagement => {
-      const currentStats = current?.stats?.["portfolio-site"] ?? { views: portfolioViews, likes: portfolioLikes };
+      const currentStats = current?.stats?.["portfolio-site"] ?? { views: 0, likes: portfolioLikes };
       return {
         stats: {
           ...current?.stats,
@@ -108,10 +107,6 @@ export default function HomeHero() {
               </span>
               {statusLabel}
             </p>
-            <p className="inline-flex items-center gap-2 rounded-full border border-home-surface bg-home-surface/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-home-muted">
-              <Eye size={13} className="text-home-accent" aria-hidden="true" />
-              {portfolioViews.toLocaleString("en-US")} portfolio views
-            </p>
             <button
               type="button"
               onClick={handleTogglePortfolioLike}
@@ -129,7 +124,7 @@ export default function HomeHero() {
           </div>
 
           <h1 className="mt-7 text-balance text-[2.6rem] font-bold leading-[1.05] tracking-[-0.035em] text-home-text sm:text-6xl lg:text-[4.25rem]">
-            Full stack systems and <span className="text-home-accent">AI tools,</span> built to ship.
+            Full stack developer in Pakistan, building <span className="text-home-accent">Next.js apps and AI tools</span>.
           </h1>
 
           <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-home-muted sm:text-lg">

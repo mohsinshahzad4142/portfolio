@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 import { useState, type FormEvent } from "react";
 import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import Link from "next/link";
@@ -124,9 +122,13 @@ export default function ContactPage() {
             {/* QR Code Section */}
             <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
               <div className="w-24 h-24 bg-white p-2 rounded-xl flex items-center justify-center">
-                <img 
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Fmohsinshahzad.vercel.app%2Fcard" 
+                <img
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Fmohsinshahzad.vercel.app%2Fcard"
                   alt="QR code to open Muhammad Mohsin Shahzad's contact card"
+                  width={150}
+                  height={150}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain"
                 />
               </div>

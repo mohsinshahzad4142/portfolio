@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import ServiceSchema from "@/app/components/ServiceSchema";
 import { Server, Database, Code, ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = createSeoMetadata({
@@ -12,6 +13,12 @@ export const metadata: Metadata = createSeoMetadata({
 export default function MernServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <ServiceSchema
+        name="MERN Stack Development"
+        serviceType="MERN stack web application development"
+        description="Build scalable MERN stack applications using MongoDB, Express, React, and Node.js, with REST APIs, JWT authentication, and custom database design."
+        path="/services/mern"
+      />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-400 bg-indigo-950/60 px-3 py-1 rounded-full border border-indigo-800/60">
           Full Stack Architecture
@@ -27,17 +34,17 @@ export default function MernServicePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Database className="text-indigo-400" size={24} />
-          <h3 className="text-base font-bold text-white">MongoDB Data Modeling</h3>
+          <h2 className="text-base font-bold text-white">MongoDB Data Modeling</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Efficient Schema modeling, Mongoose aggregation pipelines, and indexing for high query throughput.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Server className="text-emerald-400" size={24} />
-          <h3 className="text-base font-bold text-white">Node.js / Express Backends</h3>
+          <h2 className="text-base font-bold text-white">Node.js / Express Backends</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Robust modular Express server architecture with middleware validation, JWT auth, and error logging.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Code className="text-blue-400" size={24} />
-          <h3 className="text-base font-bold text-white">React Frontend UI</h3>
+          <h2 className="text-base font-bold text-white">React Frontend UI</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Interactive state management with Redux Toolkit / React Query, fast rendering, and reusable component libraries.</p>
         </div>
       </div>

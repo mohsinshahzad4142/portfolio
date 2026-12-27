@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { pageSeoData } from "@/lib/siteMetadata";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import ServiceSchema from "@/app/components/ServiceSchema";
 import { CheckCircle2, ArrowLeft, PhoneCall, Layers, Database, KeyRound } from "lucide-react";
 
 export const metadata: Metadata = createSeoMetadata({
@@ -13,6 +14,12 @@ export const metadata: Metadata = createSeoMetadata({
 export default function SaaSDevelopmentPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12">
+      <ServiceSchema
+        name="Custom SaaS Application Development"
+        serviceType="Custom SaaS application development"
+        description={pageSeoData.saas.description}
+        path={pageSeoData.saas.path}
+      />
       <div className="max-w-4xl mx-auto space-y-10">
         <Link href="/services" className="text-xs font-semibold text-slate-400 hover:text-white transition-colors flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800 w-fit">
           <ArrowLeft size={14} /> Back to Services Hub
@@ -26,7 +33,7 @@ export default function SaaSDevelopmentPage() {
         </div>
         <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-900/40 to-slate-900 border border-blue-800/50 flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-white">Launching a SaaS Product?</h3>
+            <h2 className="text-lg font-bold text-white">Launching a SaaS Product?</h2>
             <p className="text-xs text-slate-300">Turn your idea into a production-ready Web App with modern cloud architecture.</p>
           </div>
           <Link href="/book-call" className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-600/30">

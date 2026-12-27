@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { pageSeoData } from "@/lib/siteMetadata";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import ServiceSchema from "@/app/components/ServiceSchema";
 import { CheckCircle2, ArrowLeft, PhoneCall, Code, Zap, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = createSeoMetadata({
@@ -13,6 +14,12 @@ export const metadata: Metadata = createSeoMetadata({
 export default function NextJsDevelopmentPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-12">
+      <ServiceSchema
+        name="Next.js Development"
+        serviceType="Next.js web application development"
+        description={pageSeoData.nextjs.description}
+        path={pageSeoData.nextjs.path}
+      />
       <div className="max-w-4xl mx-auto space-y-10">
         
         {/* Back link */}
@@ -36,7 +43,7 @@ export default function NextJsDevelopmentPage() {
         {/* CTA Box */}
         <div className="p-6 rounded-3xl bg-gradient-to-r from-blue-900/40 to-slate-900 border border-blue-800/50 flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
-            <h3 className="text-lg font-bold text-white">Ready to scale your web app?</h3>
+            <h2 className="text-lg font-bold text-white">Ready to scale your web app?</h2>
             <p className="text-xs text-slate-300">Get a lightning-fast Next.js application built to industry standards.</p>
           </div>
           <Link href="/book-call" className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/30">
@@ -69,9 +76,9 @@ export default function NextJsDevelopmentPage() {
 
         {/* Process / Deliverables */}
         <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <ShieldCheck className="text-blue-500" size={18} /> What&apos;s Included in Next.js Development
-          </h3>
+          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <ShieldCheck className="text-blue-500" size={18} aria-hidden="true" /> What&apos;s Included in Next.js Development
+          </h2>
           <ul className="space-y-2 text-xs text-slate-300">
             <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-blue-400" /> Custom Next.js App Router Architecture</li>
             <li className="flex items-center gap-2"><CheckCircle2 size={14} className="text-blue-400" /> Advanced Metadata, OpenGraph & JSON-LD Schema Setup</li>

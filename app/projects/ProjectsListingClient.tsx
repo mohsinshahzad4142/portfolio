@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Heart, ExternalLink, Search, Share2 } from "lucide-react";
 import GitHubSection from "@/app/components/GitHubSection";
+import { featuredProjects, featuredProjectSlugs } from "@/data/featuredProjects";
 
 function GithubIcon({ size = 14 }: { size?: number }) {
   return (
@@ -221,6 +222,31 @@ const initialProjects: ProjectCardData[] = [
   }
 ];
 
+const featuredAnalytics: Record<string, { views: number; likes: number }> = {
+  "smart-clinic-erp": { views: 856, likes: 142 },
+  "ai-resume-studio": { views: 640, likes: 98 },
+  "mohsin-ai-freelancer-assistant": { views: 710, likes: 115 },
+  "mohsin-aesthetic-wear": { views: 520, likes: 85 },
+};
+
+const normalizedProjects: ProjectCardData[] = [
+  ...featuredProjects.map((project) => ({
+    id: project.id,
+    title: project.title,
+    category: project.category,
+    desc: project.description,
+    stack: project.stack,
+    caseStudy: `/projects/${project.slug}`,
+    liveUrl: project.liveUrl,
+    github: project.githubUrl,
+    views: featuredAnalytics[project.slug]?.views ?? 0,
+    likes: featuredAnalytics[project.slug]?.likes ?? 0,
+  })),
+  ...initialProjects.filter(
+    (project) => !featuredProjectSlugs.includes(project.id) && project.id !== "mohsinai-agent"
+  ),
+];
+
 type ProjectFilters = { query: string; category: string; technology: string; sort: string };
 
 export default function ProjectsListingClient({
@@ -231,7 +257,7 @@ export default function ProjectsListingClient({
   initialFilters: ProjectFilters;
 }) {
   const [projects, setProjects] = useState<ProjectCardData[]>(() => {
-    const mergedProjects = [...initialProjects];
+    const mergedProjects = [...normalizedProjects];
 
     for (const project of firestoreProjects) {
       const slug = project.slug || project.id;
@@ -328,7 +354,7 @@ export default function ProjectsListingClient({
     const loadEngagement = async () => {
       const targets = Array.from(
         new Set([
-          ...initialProjects.map((project) =>
+          ...normalizedProjects.map((project) =>
             project.caseStudy.split("/").filter(Boolean).pop() || ""
           ),
           ...firestoreProjects.map((project) => project.slug || project.id || ""),
@@ -504,19 +530,8 @@ export default function ProjectsListingClient({
               </a>
               <div className="flex items-center gap-3">
                 {p.caseStudy && (
-                  (
-                    ["smart-clinic-erp", "ai-resume-studio", "mohsin-ai-freelancer-assistant", "mohsin-aesthetic-wear"].includes(
-                      p.caseStudy.split("/").filter(Boolean).pop() || ""
-                    ) ||
-                    firestoreProjects.some(
-                      (project) =>
-                        (project.slug || project.id) ===
-                        p.caseStudy.split("/").filter(Boolean).pop()
-                    )
-                  )
-                ) && (
                   <Link href={p.caseStudy} className="font-semibold text-slate-300 hover:text-white flex items-center gap-1">
-                    Case Study <ArrowRight size={13} />
+                    Case Study <ArrowRight size={13} aria-hidden="true" />
                   </Link>
                 )}
                 <button type="button" onClick={() => void shareProject(p)} aria-label={`Share ${p.title}`} className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createSeoMetadata } from "@/lib/seoMetadata";
+import ServiceSchema from "@/app/components/ServiceSchema";
 import { ShoppingCart, Zap, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
 
 export const metadata: Metadata = createSeoMetadata({
@@ -12,6 +13,12 @@ export const metadata: Metadata = createSeoMetadata({
 export default function EcommerceServicePage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-20 px-4 max-w-6xl mx-auto space-y-16">
+      <ServiceSchema
+        name="eCommerce Website Development"
+        serviceType="Next.js and headless eCommerce storefront development"
+        description="Build high-converting eCommerce stores with Next.js, Stripe, WooCommerce, and headless APIs. Get a fast, scalable storefront tailored to your business."
+        path="/services/ecommerce"
+      />
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-800/60">
           eCommerce Engineering
@@ -27,17 +34,17 @@ export default function EcommerceServicePage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <ShoppingCart className="text-emerald-400" size={24} />
-          <h3 className="text-base font-bold text-white">Headless Storefront</h3>
+          <h2 className="text-base font-bold text-white">Headless Storefront</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Next.js frontend connected with Shopify, WooCommerce, or custom databases for instant navigation.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <Zap className="text-amber-400" size={24} />
-          <h3 className="text-base font-bold text-white">Conversion UX</h3>
+          <h2 className="text-base font-bold text-white">Conversion UX</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Frictionless mini-cart drawers, one-page checkouts, search auto-complete, and mobile-first layouts.</p>
         </div>
         <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
           <ShieldCheck className="text-blue-400" size={24} />
-          <h3 className="text-base font-bold text-white">Secure Payments</h3>
+          <h2 className="text-base font-bold text-white">Secure Payments</h2>
           <p className="text-xs text-slate-400 leading-relaxed">Stripe, PayPal, Apple Pay, and webhook handling for automated order status updates.</p>
         </div>
       </div>
