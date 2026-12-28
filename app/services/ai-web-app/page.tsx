@@ -156,6 +156,44 @@ export default async function AiPage() {
       </section>
 
       <section className="space-y-6">
+        <div className="max-w-3xl space-y-2">
+          <h2 className="text-2xl font-extrabold text-white">Standard AI Web Apps: Chatbots, Content Generation &amp; Model APIs</h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Not every AI feature needs a retrieval pipeline. Many products need a model connected securely to an existing interface: a support chatbot, an AI writing or summarising tool, document analysis, or an automation step that calls OpenAI or Gemini and returns structured output.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <h3 className="font-bold text-white">What&apos;s Included in Standard AI Web Apps</h3>
+            <ul className="list-disc pl-5 text-sm text-slate-300 space-y-2">
+              <li>OpenAI GPT and Gemini API integration</li>
+              <li>Real-time streaming UI with the Vercel AI SDK</li>
+              <li>Prompt engineering and structured response parsing</li>
+              <li>AI document, resume and content analysis</li>
+            </ul>
+          </div>
+          <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <h3 className="font-bold text-white">Implementation Considerations</h3>
+            <ul className="list-disc pl-5 text-sm text-slate-300 space-y-2">
+              <li>Server-side API key handling and usage limits</li>
+              <li>Prompt design and structured response validation</li>
+              <li>Loading, error and streaming UI states</li>
+              <li>Model choice and cost reviewed against expected usage</li>
+            </ul>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-lg font-bold text-white">Common AI Application Use Cases</h3>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-slate-300">
+            <li>Customer support and conversational chat interfaces</li>
+            <li>AI-assisted content and document processing</li>
+            <li>Resume analysis and structured text extraction</li>
+            <li>Workflow automation using model API responses</li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="space-y-6">
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-white">Custom RAG Development and Knowledge-Based AI</h2>
           <p className="text-sm text-slate-400 leading-relaxed">
@@ -214,8 +252,7 @@ export default async function AiPage() {
             Consider a custom LLM or RAG solution when a standard chatbot is not enough and the application needs to retrieve information from private documents, product knowledge, internal resources, or structured business data. The required architecture depends on data volume, privacy requirements, retrieval quality, and expected usage.
           </p>
           <p className="text-xs text-slate-400">
-            For standard AI chatbots, content generation, and model API integration without a dedicated retrieval pipeline, see
-            <Link href="/services/ai-web-apps" className="text-sky-400 hover:text-sky-300 underline underline-offset-4 ml-1">AI web app development</Link>.
+            Standard chatbots, content generation and model API integrations can run directly on OpenAI or Gemini APIs. A retrieval pipeline is added only when answers must come from your own documents or data.
           </p>
         </div>
       </section>

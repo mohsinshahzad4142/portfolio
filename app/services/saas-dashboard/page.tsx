@@ -91,6 +91,18 @@ const faqs = [
     question: "Which stack is used for the dashboard?",
     answer: "Dashboards are usually built with Next.js, React and TypeScript on the frontend, with PostgreSQL, Supabase or another database behind secure API routes or server actions. The charting and table components are selected around your reporting needs.",
   },
+  {
+    question: "Can you build a SaaS MVP?",
+    answer: "Yes. An MVP can focus on essential user accounts, core product features, database integration and an initial deployment.",
+  },
+  {
+    question: "Can you integrate subscription payments?",
+    answer: "Subscription billing can be implemented with supported payment providers such as Stripe, subject to your business and account eligibility.",
+  },
+  {
+    question: "Can the application support multiple user roles?",
+    answer: "Yes. Role-based permissions and multi-tenant architecture can be designed around your product requirements.",
+  },
 ];
 
 export default async function SaaSPage() {
@@ -157,6 +169,32 @@ export default async function SaaSPage() {
 
       <section className="space-y-6">
         <div className="max-w-3xl space-y-3">
+          <h2 className="text-2xl font-extrabold text-white">Custom SaaS Application Development</h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            SaaS platforms deliver software through subscription-based access. Alongside the admin panel, a custom SaaS application can include customer portals, team workspaces, recurring billing, reporting tools and automated business workflows.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+            <h3 className="font-bold text-white">SaaS Products and Business Use Cases</h3>
+            <ul className="list-disc pl-5 text-sm text-slate-400 space-y-1">
+              <li>Subscription-based software products and SaaS MVPs.</li>
+              <li>Customer relationship management and internal business portals.</li>
+              <li>Multi-user platforms with teams, permissions and separate workspaces.</li>
+              <li>Booking, reporting and workflow automation applications.</li>
+            </ul>
+          </div>
+          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
+            <h3 className="font-bold text-white">Technical Deliverables</h3>
+            <p className="text-sm text-slate-400">
+              Depending on project requirements, the implementation can include a Next.js frontend, backend APIs, PostgreSQL or Supabase data storage, authentication, role-based permissions, Stripe billing integration, webhook handling and deployment configuration.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-6">
+        <div className="max-w-3xl space-y-3">
           <h2 className="text-2xl font-extrabold text-white">Custom Admin Dashboard Features</h2>
           <p className="text-sm text-slate-300 leading-relaxed">
             A well-designed SaaS admin dashboard gives business owners and teams a central place to manage users, monitor activity, review performance and control application settings. Features are selected according to the product workflow and user permissions.
@@ -190,7 +228,9 @@ export default async function SaaSPage() {
             SaaS founders, agencies, service businesses and internal operations teams can use custom dashboards to manage customers, track business activity and reduce manual administration.
           </p>
           <p className="text-sm text-slate-300">
-            Need the complete subscription product rather than its admin interface? Explore <Link href="/services/saas-development" className="text-purple-400 underline hover:text-purple-300">custom SaaS application development</Link>.
+            Building the customer-facing product as well? The same stack is used for the full SaaS application, with{" "}
+            <Link href="/services/nextjs-full-stack-developer" className="text-purple-400 underline hover:text-purple-300">full stack Next.js development services</Link>{" "}
+            covering accounts, APIs and deployment.
           </p>
         </div>
       </section>

@@ -19,28 +19,13 @@ const SERVICES = {
   },
   aiWebApp: {
     href: "/services/ai-web-app",
-    label: "RAG chatbot & FastAPI AI apps",
-    description: "Retrieval-augmented chatbots, embeddings and Python AI services.",
+    label: "AI web app & RAG development",
+    description: "OpenAI and Gemini integrations, RAG chatbots, embeddings and Python AI services.",
   },
   nextjsSeo: {
     href: "/services/nextjs-seo",
     label: "Next.js SEO & performance optimization",
     description: "Metadata, structured data, sitemap and Core Web Vitals work.",
-  },
-  nextjsDevelopment: {
-    href: "/services/nextjs-development",
-    label: "Next.js development",
-    description: "App Router websites and web applications.",
-  },
-  saasDevelopment: {
-    href: "/services/saas-development",
-    label: "SaaS development",
-    description: "Subscription products with accounts, billing and workspaces.",
-  },
-  aiWebApps: {
-    href: "/services/ai-web-apps",
-    label: "AI web app development",
-    description: "OpenAI and Gemini integrations, chatbots and automation.",
   },
   ecommerce: {
     href: "/services/ecommerce",
@@ -77,16 +62,16 @@ const projectServiceMap: Record<string, ServiceKey[]> = {
   "mohsin-ai-freelancer-assistant": ["aiWebApp", "python"],
   "mohsin-aesthetic-wear": ["ecommerce", "nextjsSeo"],
   "pharmacy-management-system": ["api", "nextjsFullStack"],
-  portfolio: ["nextjsSeo", "nextjsDevelopment"],
-  mohsinai: ["aiWebApps", "nextjsFullStack"],
+  portfolio: ["nextjsSeo", "nextjsFullStack"],
+  mohsinai: ["aiWebApp", "nextjsFullStack"],
   "ai-seo-orchestrator": ["aiWebApp", "nextjsSeo"],
   "ai-company-os": ["saasDashboard", "nextjsFullStack"],
   nexacommerce: ["ecommerce", "nextjsSeo"],
-  "school-fee-management-system": ["saasDashboard", "mern"],
+  "school-fee-management-system": ["saasDashboard", "api"],
   "doctor-management": ["nextjsFullStack", "saasDashboard"],
-  "aesthetic-gym": ["mern", "nextjsDevelopment"],
+  "aesthetic-gym": ["api"],
   "modern-booking-restaurant": ["nextjsFullStack", "saasDashboard"],
-  "graphic-design-landing-page": ["nextjsDevelopment", "nextjsSeo"],
+  "graphic-design-landing-page": ["nextjsFullStack", "nextjsSeo"],
   "invoice-maker": ["saasDashboard", "nextjsFullStack"],
 };
 

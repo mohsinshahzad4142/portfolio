@@ -39,6 +39,32 @@ const nextConfig: NextConfig = {
         destination: '/projects/mohsin-ai-freelancer-assistant',
         permanent: true,
       },
+      // Permanent (308) redirects for duplicate service and tool URLs.
+      {
+        source: '/services/wordpress-woocommerce',
+        destination: '/services/wordpress',
+        permanent: true,
+      },
+      {
+        source: '/services/nextjs-development',
+        destination: '/services/nextjs-full-stack-developer',
+        permanent: true,
+      },
+      {
+        source: '/services/ai-web-apps',
+        destination: '/services/ai-web-app',
+        permanent: true,
+      },
+      {
+        source: '/services/saas-development',
+        destination: '/services/saas-dashboard',
+        permanent: true,
+      },
+      {
+        source: '/calculator',
+        destination: '/tools/calculator',
+        permanent: true,
+      },
       // اگر آپ کا کوئی پرانا سیکشن لنک یا پیج ہو، اسے یہاں ایڈ کر سکتے ہیں:
       // {
       //   source: '/old-about-page',

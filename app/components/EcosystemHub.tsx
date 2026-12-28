@@ -35,10 +35,10 @@ const ecosystemItems = [
   },
   {
     title: "ROI & Growth Calculator",
-    path: "/calculator",
+    path: "/tools/calculator",
     desc: "Interactive business impact calculator to estimate revenue growth with web & AI tools.",
     icon: TrendingUp,
-    badge: "/calculator",
+    badge: "/tools/calculator",
     color: "from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30"
   },
   {

@@ -32,7 +32,6 @@ const pages: SearchEntry[] = [
   ["Projects", "/projects", "Project portfolio and case studies"],
   ["Blog", "/blog", "Articles and developer notes"],
   ["Reviews", "/reviews", "Client reviews"],
-  ["Resources", "/resources", "Developer resources"],
   ["Contact", "/contact", "Contact and inquiry form"],
   ["Book a call", "/book-call", "Schedule a discovery call"],
   ["Website audit", "/tools/audit", "Website audit tool"],

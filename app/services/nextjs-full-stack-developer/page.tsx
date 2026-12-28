@@ -270,8 +270,15 @@ export default async function NextJsServicePage() {
           <p className="text-sm text-slate-300 leading-relaxed">
             Describe the target users, required pages, main workflows, user roles, preferred integrations and any existing codebase. This helps define the scope and select an appropriate package or custom engagement.
           </p>
+          <h3 className="text-lg font-bold text-white">Common Next.js Development Use Cases</h3>
+          <ul className="list-disc pl-5 space-y-2 text-sm text-slate-300">
+            <li>Business websites, landing pages and professional portfolios.</li>
+            <li>Custom dashboards, customer portals and SaaS interfaces.</li>
+            <li>Content platforms with dynamic routes and structured metadata.</li>
+            <li>Web applications connected to databases and external APIs.</li>
+          </ul>
           <p className="text-sm text-slate-300">
-            For a focused framework implementation, explore <Link href="/services/nextjs-development" className="text-blue-400 underline hover:text-blue-300">custom Next.js development services</Link>.
+            Need a smaller scope or a different stack? Compare all <Link href="/services" className="text-blue-400 underline hover:text-blue-300">development services and starting prices</Link>.
           </p>
         </div>
       </section>

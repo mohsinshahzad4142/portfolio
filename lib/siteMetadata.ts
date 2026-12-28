@@ -34,22 +34,17 @@ export const serviceCatalog = [
   {
     name: "Next.js Development",
     description: "Custom Next.js web applications with App Router, TypeScript, APIs and Vercel deployment.",
-    path: "/services/nextjs-development"
-  },
-  {
-    name: "Full Stack Development",
-    description: "End-to-end web apps with Next.js, React, Node.js, PostgreSQL and Supabase.",
     path: "/services/nextjs-full-stack-developer"
   },
   {
-    name: "SaaS Application Development",
-    description: "Multi-tenant SaaS dashboards with authentication, billing and admin panels.",
-    path: "/services/saas-development"
+    name: "SaaS Application & Dashboard Development",
+    description: "SaaS products and admin panels with authentication, role-based access, billing and dashboards.",
+    path: "/services/saas-dashboard"
   },
   {
     name: "AI Web App Development",
-    description: "OpenAI and Gemini integrations, chatbots, automation and streaming AI interfaces.",
-    path: "/services/ai-web-apps"
+    description: "OpenAI and Gemini integrations, RAG chatbots, automation and streaming AI interfaces.",
+    path: "/services/ai-web-app"
   },
   {
     name: "E-commerce Development",
@@ -89,19 +84,19 @@ export const pageSeoData = {
     title: "Next.js Development Services | Custom Fast Web Apps",
     description: "Custom Next.js web application development with App Router, TypeScript, APIs, performance optimization and Vercel deployment.",
     h1: "Custom Next.js Web Application Development",
-    path: "/services/nextjs-development"
+    path: "/services/nextjs-full-stack-developer"
   },
   saas: {
     title: "Custom SaaS Application Development | Next.js & PostgreSQL",
     description: "Build scalable SaaS applications with secure authentication, backend APIs, database integration, and cloud deployment. Custom SaaS projects from $499.",
     h1: "Custom SaaS Application Development",
-    path: "/services/saas-development"
+    path: "/services/saas-dashboard"
   },
   ai: {
     title: "AI Web App Development | OpenAI & Gemini Integration",
     description: "Add OpenAI or Gemini AI to your web app: chatbots, automation, content generation and streaming UI. Production-ready, from $399.",
     h1: "AI-Powered Web App Development with OpenAI & Gemini",
-    path: "/services/ai-web-apps"
+    path: "/services/ai-web-app"
   },
   ecommerce: {
     title: "eCommerce Website Development | Next.js & Stripe",
@@ -122,9 +117,9 @@ export const pageSeoData = {
     path: "/services/mern"
   },
   api: {
-    title: "Python FastAPI Developer | REST API Development",
-    description: "Secure REST APIs with Python FastAPI or Node.js. JWT authentication, database ORM and Swagger docs. Delivered in 5-10 days, from $199.",
-    h1: "Backend & REST API Development with FastAPI and Node.js",
+    title: "Node.js REST API Development | Express & TypeScript",
+    description: "Node.js REST API development with Express, TypeScript, authentication, database integration and OpenAPI documentation. From $199.",
+    h1: "Node.js REST API Development Services",
     path: "/services/api-development"
   },
   nextjsSeo: {

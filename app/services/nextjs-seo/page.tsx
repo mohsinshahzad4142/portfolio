@@ -94,8 +94,7 @@ const faqs = [
 ];
 
 const relatedServices = [
-  { href: "/services/nextjs-development", label: "Next.js development" },
-  { href: "/services/nextjs-full-stack-developer", label: "Next.js development services" },
+  { href: "/services/nextjs-full-stack-developer", label: "Next.js full stack development" },
   { href: "/services/saas-dashboard", label: "SaaS admin panel development" },
 ];
 
@@ -278,7 +277,7 @@ export default async function SeoServicePage() {
           <Link href="/contact" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all">
             Request an SEO Review <ArrowRight size={14} aria-hidden="true" />
           </Link>
-          <Link href="/services/nextjs-development" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-blue-500/50 text-xs font-bold text-slate-200 hover:bg-blue-500/10 transition-all">
+          <Link href="/services/nextjs-full-stack-developer" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-blue-500/50 text-xs font-bold text-slate-200 hover:bg-blue-500/10 transition-all">
             Explore Next.js Development Services
           </Link>
         </div>

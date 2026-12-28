@@ -146,13 +146,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   });
   const projectSchema = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: caseStudyTitle,
+    "@type": "CreativeWork",
+    name: caseStudyTitle,
     description: project.description || undefined,
-    articleSection: project.category || undefined,
+    genre: project.category || undefined,
     url: projectUrl,
     mainEntityOfPage: projectUrl,
-    author: { "@id": `${BASE_URL}/#person` },
+    creator: { "@id": `${BASE_URL}/#person` },
+    keywords: project.stack.length > 0 ? project.stack.join(", ") : undefined,
   };
 
   return (
