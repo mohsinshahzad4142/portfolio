@@ -12,12 +12,7 @@ const description = "Read approved client feedback about web development project
 export async function generateMetadata(): Promise<Metadata> {
   const reviews = await getApprovedReviews();
   if (!reviews?.length) {
-    return {
-      title,
-      description,
-      alternates: { canonical: "https://mohsinshahzad.vercel.app/reviews" },
-      robots: { index: false, follow: true },
-    };
+    return createSeoMetadata({ title, description, path: "/reviews", index: false });
   }
 
   return createSeoMetadata({ title, description, path: "/reviews" });

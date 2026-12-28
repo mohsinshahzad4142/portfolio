@@ -32,44 +32,39 @@ export const siteConfig = {
 
 export const serviceCatalog = [
   {
-    name: "Next.js Development",
-    description: "Custom Next.js web applications with App Router, TypeScript, APIs and Vercel deployment.",
+    name: "Full Stack Web Development",
+    description: "Build a modern, responsive, and scalable web application using React, Next.js, Node.js and Databases.",
     path: "/services/nextjs-full-stack-developer"
   },
   {
-    name: "SaaS Application & Dashboard Development",
-    description: "SaaS products and admin panels with authentication, role-based access, billing and dashboards.",
+    name: "SaaS & Dashboard Development",
+    description: "Custom SaaS web applications, admin panels, role-based access control, and subscription billing systems.",
     path: "/services/saas-dashboard"
   },
   {
-    name: "AI Web App Development",
-    description: "OpenAI and Gemini integrations, RAG chatbots, automation and streaming AI interfaces.",
-    path: "/services/ai-web-app"
-  },
-  {
-    name: "E-commerce Development",
-    description: "Fast online stores with product catalogs, cart, checkout and payment gateways.",
-    path: "/services/ecommerce"
-  },
-  {
-    name: "WordPress & WooCommerce",
-    description: "Elementor and WooCommerce websites with speed optimization and SEO.",
+    name: "WordPress Development",
+    description: "Professional, fast-loading, and SEO-friendly WordPress websites, landing pages, and custom themes.",
     path: "/services/wordpress"
   },
   {
-    name: "MERN Stack Development",
-    description: "React, Node.js, Express and MongoDB applications with REST APIs.",
-    path: "/services/mern"
+    name: "eCommerce Store Development",
+    description: "Full-featured online stores with product management, secure checkout, cart, and payment gateway integration.",
+    path: "/services/ecommerce"
   },
   {
-    name: "REST API Development",
-    description: "Secure FastAPI and Node.js APIs with JWT auth and database ORM.",
+    name: "Backend & API Development",
+    description: "Robust and secure RESTful APIs, microservices, and database architecture using Python FastAPI or Node.js.",
     path: "/services/api-development"
   },
   {
-    name: "Next.js SEO & Core Web Vitals",
-    description: "Technical SEO, schema markup and Core Web Vitals performance optimization.",
+    name: "Website Performance & SEO",
+    description: "Boost your Google PageSpeed scores, optimize Core Web Vitals, fix lag, and improve on-page technical SEO.",
     path: "/services/nextjs-seo"
+  },
+  {
+    name: "AI-Powered Web Applications",
+    description: "Integrate OpenAI, Gemini API, or custom LLMs into your web apps for smart automation and content generation.",
+    path: "/services/ai-web-app"
   }
 ];
 
@@ -194,7 +189,6 @@ export function getProfessionalServiceSchema() {
     url: siteConfig.url,
     image: `${siteConfig.url}/og-image.png`,
     email: siteConfig.email,
-    priceRange: "$$",
     address: {
       "@type": "PostalAddress",
       addressCountry: "PK"

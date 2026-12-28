@@ -165,9 +165,9 @@ export default function AboutPage() {
     <>
       <BreadcrumbJsonLd items={[
         { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
-        { name: "Muhammad Mohsin Shahzad", url: "https://mohsinshahzad.vercel.app/about" },
+        { name: "About", url: "https://mohsinshahzad.vercel.app/about" },
       ]} />
-      <div className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-12 font-sans">
+      <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-12 font-sans">
         
         {/* Profile & Main Heading */}
         <div className="flex flex-col md:flex-row items-center gap-8 border-b border-slate-900 pb-10">
@@ -346,7 +346,7 @@ export default function AboutPage() {
           </Link>
         </div>
 
-      </div>
+      </main>
     </>
   );
 }

@@ -107,16 +107,18 @@ export default function HomeHero() {
             </p>
             <p className="inline-flex items-center gap-2 rounded-full border border-home-surface bg-home-surface/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-home-muted">
               <Eye size={13} className="text-home-accent" aria-hidden="true" />
-              {isEngagementLoading ? (
-                <>
-                  <span className="inline-block h-3 w-16 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
-                  <span className="sr-only">Loading portfolio views</span>
-                </>
-              ) : portfolioViews !== null ? (
-                <>{portfolioViews.toLocaleString("en-US")} portfolio views</>
-              ) : (
-                <span aria-label="Portfolio views are temporarily unavailable">&mdash; portfolio views</span>
-              )}
+              <span className="inline-flex min-w-[11.25rem] items-center tabular-nums">
+                {isEngagementLoading ? (
+                  <>
+                    <span className="inline-block h-3 w-16 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
+                    <span className="sr-only">Loading portfolio views</span>
+                  </>
+                ) : portfolioViews !== null ? (
+                  <>{portfolioViews.toLocaleString("en-US")} portfolio views</>
+                ) : (
+                  <span aria-label="Portfolio views are temporarily unavailable">&mdash; portfolio views</span>
+                )}
+              </span>
             </p>
             <button
               type="button"
@@ -137,16 +139,18 @@ export default function HomeHero() {
               }`}
             >
               <Heart size={13} className={hasLikedPortfolio && portfolioLikes !== null ? "fill-home-accent text-home-accent" : "text-home-accent"} aria-hidden="true" />
-              {isEngagementLoading ? (
-                <>
-                  <span className="inline-block h-3 w-10 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
-                  <span className="sr-only">Loading portfolio likes</span>
-                </>
-              ) : portfolioLikes !== null ? (
-                <>{portfolioLikes.toLocaleString("en-US")} likes</>
-              ) : (
-                <span aria-hidden="true">&mdash; likes</span>
-              )}
+              <span className="inline-flex min-w-[4.75rem] items-center tabular-nums">
+                {isEngagementLoading ? (
+                  <>
+                    <span className="inline-block h-3 w-10 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
+                    <span className="sr-only">Loading portfolio likes</span>
+                  </>
+                ) : portfolioLikes !== null ? (
+                  <>{portfolioLikes.toLocaleString("en-US")} likes</>
+                ) : (
+                  <span aria-hidden="true">&mdash; likes</span>
+                )}
+              </span>
             </button>
           </div>
 

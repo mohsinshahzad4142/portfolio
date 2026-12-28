@@ -26,10 +26,10 @@ export default async function ServicesPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pt-20">
+    <main className="min-h-screen bg-slate-950 text-slate-100 pt-20">
       <JsonLd data={faqs.length > 0 ? [breadcrumb, getFaqSchema(faqs)] : breadcrumb} />
       <ServicesSection />
       <FAQ variant="dark" />
-    </div>
+    </main>
   );
 }

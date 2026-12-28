@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Portfolio Live Chat | Mohsin Shahzad",
   description: "Start a private live chat with Muhammad Mohsin Shahzad about a web development project.",
-  alternates: { canonical: "https://mohsinshahzad.vercel.app/chat" },
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  path: "/chat",
+  index: false,
+});
 
 export default function ChatLayout({
   children,

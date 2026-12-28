@@ -46,11 +46,9 @@ function makeEntry(url: string, priority: number, changeFrequency: "weekly" | "m
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const lastModified = new Date();
-  const entries: MetadataRoute.Sitemap = indexableRoutes.map((route) => ({
-    ...makeEntry(`${BASE_URL}${route}`, route === "/" ? 1 : route === "/services" || route === "/projects" ? 0.9 : 0.7),
-    lastModified,
-  }));
+  const entries: MetadataRoute.Sitemap = indexableRoutes.map((route) =>
+    makeEntry(`${BASE_URL}${route}`, route === "/" ? 1 : route === "/services" || route === "/projects" ? 0.9 : 0.7),
+  );
 
   const projectSlugs = new Set(projectCaseStudyCatalog.map((project) => project.slug));
   let publicProjects: Awaited<ReturnType<typeof getPublicProjects>> = [];

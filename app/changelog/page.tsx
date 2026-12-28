@@ -59,7 +59,7 @@ export default function ChangelogPage() {
                   </div>
                   <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">{rel.badge}</span>
                 </div>
-                <h3 className="text-lg font-bold text-white">{rel.title}</h3>
+                <h2 className="text-lg font-bold text-white">{rel.title}</h2>
                 <p className="text-xs text-slate-300 leading-relaxed">{rel.description}</p>
                 <ul className="space-y-2 pt-2 border-t border-slate-800">
                   {rel.items.map((item, i) => (

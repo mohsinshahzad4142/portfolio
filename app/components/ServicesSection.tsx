@@ -282,7 +282,7 @@ export default function ServicesSection() {
                   href={serviceDetailPaths[service.id]}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors mt-1"
                 >
-                  Explore Service Details <span aria-hidden="true">→</span>
+                  View {service.title} details <span aria-hidden="true">→</span>
                 </Link>
               </div>
 

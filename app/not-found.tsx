@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/components/navbar";
 import { ArrowLeft, Home, SearchX } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Page Not Found | Muhammad Mohsin Shahzad",
+  // Next.js already emits a noindex robots tag for 404 responses, so clear the inherited robots metadata to keep one tag.
+  robots: null,
+};
 
 export default function NotFound() {
   return (

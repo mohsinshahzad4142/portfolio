@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Infrastructure Status Center | Mohsin Shahzad",
   description:
     "Check current availability and operational status for Muhammad Mohsin Shahzad's portfolio services.",
-  alternates: { canonical: "https://mohsinshahzad.vercel.app/status" },
-  robots: {
-    index: false,
-    follow: true,
-  },
-};
+  path: "/status",
+  index: false,
+});
 
 export default function StatusLayout({
   children,

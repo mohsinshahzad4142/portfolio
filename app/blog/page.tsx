@@ -20,12 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   if (blogs.length === 0) {
-    return {
-      title: blogTitle,
-      description: blogDescription,
-      alternates: { canonical: `${siteConfig.url}/blog` },
-      robots: { index: false, follow: true },
-    };
+    return createSeoMetadata({ title: blogTitle, description: blogDescription, path: "/blog", index: false });
   }
 
   return createSeoMetadata({ title: blogTitle, description: blogDescription, path: "/blog" });

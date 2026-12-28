@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Trailing-slash normalization is declared below so /digital-card/ can land on /card in one hop.
+  skipTrailingSlashRedirect: true,
   outputFileTracingIncludes: {
     "/**": ["./.v0-cms/**/*.md"],
   },
@@ -22,6 +24,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Trailing-slash variant of the digital card lands on /card in a single 308.
+      {
+        source: '/digital-card/',
+        destination: '/card',
+        permanent: true,
+      },
+      // Same trailing-slash normalization Next.js applies by default for every other path.
+      {
+        source: '/:path(.*)/',
+        destination: '/:path',
+        permanent: true,
+      },
       // مثال کے طور پر: اگر کوئی پرانا index.html کھولے تو وہ نئے ہوم پیج پر 301 ری ڈائریکٹ ہو جائے
       {
         source: '/index.html',

@@ -30,7 +30,7 @@ export default function StatusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-10 font-sans">
+    <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-10 font-sans">
       
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-900">
@@ -57,9 +57,9 @@ export default function StatusPage() {
       <div className="p-6 rounded-2xl bg-gradient-to-r from-blue-950/40 to-slate-900/80 border border-blue-500/30 space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div className="space-y-1">
-            <h3 className="font-bold text-white text-base flex items-center gap-2">
+            <h2 className="font-bold text-white text-base flex items-center gap-2">
               <Lock className="w-4 h-4 text-blue-400" /> Security Diagnostic & Firewall Test
-            </h3>
+            </h2>
             <p className="text-xs text-slate-400">Run an automated diagnostic test across endpoints and security agents.</p>
           </div>
           <button
@@ -81,6 +81,7 @@ export default function StatusPage() {
       </div>
 
       {/* Systems Grid */}
+      <h2 className="sr-only">Monitored systems</h2>
       <div className="grid grid-cols-1 gap-4">
         {systems.map((sys, idx) => (
           <div key={idx} className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -112,12 +113,12 @@ export default function StatusPage() {
 
       {/* Compliance Note */}
       <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 text-xs text-slate-400 space-y-2">
-        <h4 className="font-bold text-white">Privacy Compliance & Security Standards</h4>
+        <h2 className="font-bold text-white">Privacy Compliance & Security Standards</h2>
         <p className="leading-relaxed">
           This system adheres to strict WCAG accessibility guidelines, local privacy compliance standards, and utilizes automated cryptographic backups to ensure 100% data integrity.
         </p>
       </div>
 
-    </div>
+    </main>
   );
 }
