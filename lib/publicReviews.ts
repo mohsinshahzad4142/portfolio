@@ -36,7 +36,11 @@ export async function getApprovedReviews(): Promise<PublicReview[] | null> {
         verified: data.verified === true,
       };
     });
-  } catch {
+  } catch (error) {
+    console.error(
+      "[reviews] Firestore reviews could not be loaded:",
+      error instanceof Error ? error.message : error
+    );
     return null;
   }
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { adminDb } from "@/lib/firebase-admin";
+import { adminDb, isFirebaseAdminConfigured } from "@/lib/firebase-admin";
 import { cms } from "@/lib/cms";
 
 export interface PublicBlogPost {
@@ -94,16 +94,8 @@ export function getBlogPostSlug(post: { id?: string; slug?: string; title?: stri
   return derived || post.id || "";
 }
 
-function isFirestoreConfigured() {
-  return Boolean(
-    process.env.FIREBASE_PROJECT_ID &&
-    process.env.FIREBASE_CLIENT_EMAIL &&
-    process.env.FIREBASE_PRIVATE_KEY
-  );
-}
-
 async function getFirestorePublishedBlogs(): Promise<PublicBlogPost[]> {
-  if (!isFirestoreConfigured()) return [];
+  if (!isFirebaseAdminConfigured()) return [];
 
   try {
     const snapshot = await adminDb

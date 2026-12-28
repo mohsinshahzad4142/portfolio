@@ -10,6 +10,20 @@ let firebaseAdminApp: ReturnType<typeof initializeApp> | undefined;
 let firestore: Firestore | undefined;
 let auth: Auth | undefined;
 
+const REQUIRED_ENV_VARS = [
+  "FIREBASE_PROJECT_ID",
+  "FIREBASE_CLIENT_EMAIL",
+  "FIREBASE_PRIVATE_KEY",
+] as const;
+
+export function getMissingFirebaseAdminEnvVars(): string[] {
+  return REQUIRED_ENV_VARS.filter((name) => !process.env[name]?.trim());
+}
+
+export function isFirebaseAdminConfigured(): boolean {
+  return getMissingFirebaseAdminEnvVars().length === 0;
+}
+
 function getFirebaseAdminApp() {
   if (firebaseAdminApp) return firebaseAdminApp;
   if (getApps().length > 0) {
@@ -22,7 +36,10 @@ function getFirebaseAdminApp() {
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
 
   if (!projectId || !clientEmail || !privateKey) {
-    throw new Error("Firebase Admin credentials are missing. Check server environment variables.");
+    const missing = getMissingFirebaseAdminEnvVars();
+    throw new Error(
+      `Firebase Admin credentials are missing (${missing.join(", ") || "unknown"}). Check server environment variables.`
+    );
   }
 
   firebaseAdminApp = initializeApp({

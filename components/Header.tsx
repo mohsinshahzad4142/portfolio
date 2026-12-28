@@ -34,12 +34,26 @@ export default function Header() {
       <div className={containerClass}>
         <Link href="/" aria-label="Mohsin Shahzad — home" className="group flex min-w-0 shrink items-center gap-2.5 sm:gap-3">
           {isHome ? (
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-home-accent/35 bg-home-accent/10 text-[13px] font-semibold tracking-tight text-home-accent transition group-hover:border-home-accent/70">
-              MS
+            <span className="relative size-10 shrink-0 overflow-hidden rounded-full border-2 border-home-accent/40 bg-home-surface/40 transition group-hover:border-home-accent/80">
+              <Image
+                src="/mohsin2.webp"
+                alt="Muhammad Mohsin Shahzad"
+                fill
+                sizes="40px"
+                className="object-cover"
+                priority
+              />
             </span>
           ) : (
             <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-blue-500/80 bg-slate-900 transition-colors group-hover:border-blue-400">
-              <Image src="/mohsin2.webp" alt="" fill sizes="36px" className="object-cover" priority />
+              <Image
+                src="/mohsin2.webp"
+                alt="Muhammad Mohsin Shahzad"
+                fill
+                sizes="36px"
+                className="object-cover"
+                priority
+              />
             </span>
           )}
           <span className="flex flex-col text-left">

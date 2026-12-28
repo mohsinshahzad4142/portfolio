@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ArrowRight, ArrowUpRight, Bot, Heart } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, Eye, Heart } from "lucide-react";
 import HeroBackdrop from "@/app/components/HeroBackdrop";
 
 type Availability = { available: boolean; label: string };
 type PortfolioEngagement = {
-  stats?: Record<string, { views: number; likes: number }>;
+  stats?: Record<string, { views?: number; likes?: number }>;
   liked?: Record<string, boolean>;
 };
 
@@ -32,17 +32,13 @@ export default function HomeHero() {
   const available = availability?.available ?? true;
   const statusLabel = availability?.label || "Available for new projects";
 
-  const { data: engagement, mutate: mutateEngagement } = useSWR<PortfolioEngagement>(
+  const { data: engagement, error: engagementError, mutate: mutateEngagement } = useSWR<PortfolioEngagement>(
     "/api/engagement?targets=portfolio-site",
     fetchPortfolioEngagement,
-    {
-      fallbackData: {
-        stats: { "portfolio-site": { views: 1048, likes: 40 } },
-        liked: { "portfolio-site": false },
-      },
-      revalidateOnFocus: false,
-    },
+    { revalidateOnFocus: false },
   );
+  const portfolioViews = engagement?.stats?.["portfolio-site"]?.views;
+  const portfolioViewsUnavailable = portfolioViews === undefined && Boolean(engagementError);
   const portfolioLikes = engagement?.stats?.["portfolio-site"]?.likes ?? 40;
   const hasLikedPortfolio = engagement?.liked?.["portfolio-site"] === true;
   const [isTogglingLike, setIsTogglingLike] = useState(false);
@@ -53,13 +49,14 @@ export default function HomeHero() {
 
     const nextLiked = !hasLikedPortfolio;
     const optimistic = (current?: PortfolioEngagement): PortfolioEngagement => {
-      const currentStats = current?.stats?.["portfolio-site"] ?? { views: 0, likes: portfolioLikes };
+      const currentStats = current?.stats?.["portfolio-site"] ?? { views: portfolioViews, likes: portfolioLikes };
+      const currentLikes = currentStats.likes ?? portfolioLikes;
       return {
         stats: {
           ...current?.stats,
           "portfolio-site": {
             views: currentStats.views,
-            likes: Math.max(0, currentStats.likes + (nextLiked ? 1 : -1)),
+            likes: Math.max(0, currentLikes + (nextLiked ? 1 : -1)),
           },
         },
         liked: { ...current?.liked, "portfolio-site": nextLiked },
@@ -106,6 +103,19 @@ export default function HomeHero() {
                 <span className={`relative inline-flex size-1.5 rounded-full ${available ? "bg-emerald-400" : "bg-home-muted"}`} />
               </span>
               {statusLabel}
+            </p>
+            <p className="inline-flex items-center gap-2 rounded-full border border-home-surface bg-home-surface/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-home-muted">
+              <Eye size={13} className="text-home-accent" aria-hidden="true" />
+              {portfolioViews !== undefined ? (
+                <>{portfolioViews.toLocaleString("en-US")} portfolio views</>
+              ) : portfolioViewsUnavailable ? (
+                <span aria-label="Portfolio views are temporarily unavailable">&mdash; portfolio views</span>
+              ) : (
+                <>
+                  <span className="inline-block h-3 w-16 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
+                  <span className="sr-only">Loading portfolio views</span>
+                </>
+              )}
             </p>
             <button
               type="button"

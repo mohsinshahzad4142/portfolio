@@ -132,12 +132,20 @@ function isPublishedProject(data: FirebaseFirestore.DocumentData): boolean {
 }
 
 export async function getPublicProjects(): Promise<PublicProject[]> {
-  const snapshot = await adminDb.collection("projects").get();
+  try {
+    const snapshot = await adminDb.collection("projects").get();
 
-  return snapshot.docs
-    .filter((document) => isPublishedProject(document.data()))
-    .map((document) => toPublicProject(document.id, document.data()))
-    .filter((project) => project.title && project.slug);
+    return snapshot.docs
+      .filter((document) => isPublishedProject(document.data()))
+      .map((document) => toPublicProject(document.id, document.data()))
+      .filter((project) => project.title && project.slug);
+  } catch (error) {
+    console.error(
+      "[projects] Firestore projects could not be loaded:",
+      error instanceof Error ? error.message : error
+    );
+    return [];
+  }
 }
 
 export async function getPublicProjectBySlug(
