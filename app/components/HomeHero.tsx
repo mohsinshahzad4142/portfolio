@@ -8,7 +8,7 @@ import HeroBackdrop from "@/app/components/HeroBackdrop";
 
 type Availability = { available: boolean; label: string };
 type PortfolioEngagement = {
-  stats?: Record<string, { views?: number; likes?: number }>;
+  stats?: Record<string, { views?: number | null; likes?: number | null }>;
   liked?: Record<string, boolean>;
 };
 
@@ -37,14 +37,15 @@ export default function HomeHero() {
     fetchPortfolioEngagement,
     { revalidateOnFocus: false },
   );
-  const portfolioViews = engagement?.stats?.["portfolio-site"]?.views;
-  const portfolioViewsUnavailable = portfolioViews === undefined && Boolean(engagementError);
-  const portfolioLikes = engagement?.stats?.["portfolio-site"]?.likes ?? 40;
+  const portfolioStats = engagement?.stats?.["portfolio-site"];
+  const portfolioViews = typeof portfolioStats?.views === "number" ? portfolioStats.views : null;
+  const portfolioLikes = typeof portfolioStats?.likes === "number" ? portfolioStats.likes : null;
+  const isEngagementLoading = engagement === undefined && !engagementError;
   const hasLikedPortfolio = engagement?.liked?.["portfolio-site"] === true;
   const [isTogglingLike, setIsTogglingLike] = useState(false);
 
   const handleTogglePortfolioLike = async () => {
-    if (isTogglingLike) return;
+    if (isTogglingLike || portfolioLikes === null) return;
     setIsTogglingLike(true);
 
     const nextLiked = !hasLikedPortfolio;
@@ -106,30 +107,46 @@ export default function HomeHero() {
             </p>
             <p className="inline-flex items-center gap-2 rounded-full border border-home-surface bg-home-surface/40 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-home-muted">
               <Eye size={13} className="text-home-accent" aria-hidden="true" />
-              {portfolioViews !== undefined ? (
-                <>{portfolioViews.toLocaleString("en-US")} portfolio views</>
-              ) : portfolioViewsUnavailable ? (
-                <span aria-label="Portfolio views are temporarily unavailable">&mdash; portfolio views</span>
-              ) : (
+              {isEngagementLoading ? (
                 <>
                   <span className="inline-block h-3 w-16 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
                   <span className="sr-only">Loading portfolio views</span>
                 </>
+              ) : portfolioViews !== null ? (
+                <>{portfolioViews.toLocaleString("en-US")} portfolio views</>
+              ) : (
+                <span aria-label="Portfolio views are temporarily unavailable">&mdash; portfolio views</span>
               )}
             </p>
             <button
               type="button"
               onClick={handleTogglePortfolioLike}
+              disabled={isEngagementLoading || portfolioLikes === null || isTogglingLike}
               aria-pressed={hasLikedPortfolio}
-              aria-label={hasLikedPortfolio ? `Unlike the portfolio (${portfolioLikes} likes)` : `Like the portfolio (${portfolioLikes} likes)`}
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent ${
-                hasLikedPortfolio
+              aria-label={
+                portfolioLikes === null
+                  ? "Portfolio likes are temporarily unavailable"
+                  : hasLikedPortfolio
+                    ? `Unlike the portfolio (${portfolioLikes} likes)`
+                    : `Like the portfolio (${portfolioLikes} likes)`
+              }
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent disabled:cursor-not-allowed ${
+                hasLikedPortfolio && portfolioLikes !== null
                   ? "border-home-accent/60 bg-home-accent/15 text-home-text"
                   : "border-home-surface bg-home-surface/40 text-home-muted hover:border-home-accent/50 hover:text-home-text"
               }`}
             >
-              <Heart size={13} className={hasLikedPortfolio ? "fill-home-accent text-home-accent" : "text-home-accent"} aria-hidden="true" />
-              {portfolioLikes.toLocaleString("en-US")} likes
+              <Heart size={13} className={hasLikedPortfolio && portfolioLikes !== null ? "fill-home-accent text-home-accent" : "text-home-accent"} aria-hidden="true" />
+              {isEngagementLoading ? (
+                <>
+                  <span className="inline-block h-3 w-10 rounded-full bg-home-surface motion-safe:animate-pulse" aria-hidden="true" />
+                  <span className="sr-only">Loading portfolio likes</span>
+                </>
+              ) : portfolioLikes !== null ? (
+                <>{portfolioLikes.toLocaleString("en-US")} likes</>
+              ) : (
+                <span aria-hidden="true">&mdash; likes</span>
+              )}
             </button>
           </div>
 

@@ -11,8 +11,8 @@ export interface HomeProject {
   caseStudy: string;
   liveUrl: string;
   github: string;
-  views: number;
-  likes: number;
+  views: number | null;
+  likes: number | null;
   image?: string;
 }
 

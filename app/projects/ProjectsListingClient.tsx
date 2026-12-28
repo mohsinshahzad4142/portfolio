@@ -24,8 +24,8 @@ interface ProjectCardData {
   caseStudy: string;
   liveUrl: string;
   github: string;
-  views: number;
-  likes: number;
+  views: number | null;
+  likes: number | null;
   image?: string;
 }
 interface FirestoreProject {
@@ -39,7 +39,7 @@ interface FirestoreProject {
   liveUrl?: string;
   githubUrl?: string;
 }
-const initialProjects: ProjectCardData[] = [
+const initialProjects: Omit<ProjectCardData, "views" | "likes">[] = [
   {
     id: "smart-clinic-erp",
     title: "Smart Clinic ERP",
@@ -49,8 +49,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/smart-clinic-erp",
     liveUrl: "https://smart-clinic-erp.vercel.app",
     github: "https://github.com/mohsinshahzad4142/smart-clinic-erp",
-    views: 856,
-    likes: 142
   },
   {
     id: "pharmacy-management-system",
@@ -61,8 +59,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/pharmacy-management-system",
     liveUrl: "https://pharmacy-management-system.vercel.app",
     github: "https://github.com/mohsinshahzad4142/pharmacy-management-system",
-    views: 410,
-    likes: 65
   },
   {
     id: "portfolio",
@@ -73,8 +69,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/portfolio",
     liveUrl: "https://mohsinshahzad.vercel.app",
     github: "https://github.com/mohsinshahzad4142/portfolio",
-    views: 640,
-    likes: 98
   },
   {
     id: "mohsinai",
@@ -85,8 +79,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/mohsinai",
     liveUrl: "https://mohsinai.vercel.app",
     github: "https://github.com/mohsinshahzad4142/mohsinai",
-    views: 530,
-    likes: 74
   },
   {
     id: "mohsinai-agent",
@@ -97,8 +89,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/mohsinai-agent",
     liveUrl: "https://mohsinai-agent.vercel.app",
     github: "https://github.com/mohsinshahzad4142/mohsinai-agent",
-    views: 710,
-    likes: 115
   },
   {
     id: "ai-seo-orchestrator",
@@ -109,8 +99,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/ai-seo-orchestrator",
     liveUrl: "https://ai-seo-orchestrator.vercel.app",
     github: "https://github.com/mohsinshahzad4142/ai-seo-orchestrator",
-    views: 490,
-    likes: 82
   },
   {
     id: "ai-company-os",
@@ -121,8 +109,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/ai-company-os",
     liveUrl: "https://ai-company-os.vercel.app",
     github: "https://github.com/mohsinshahzad4142/ai-company-os",
-    views: 620,
-    likes: 95
   },
   {
     id: "nexacommerce",
@@ -133,8 +119,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/nexacommerce",
     liveUrl: "https://nexacommerce.vercel.app",
     github: "https://github.com/mohsinshahzad4142/NexaCommerce",
-    views: 580,
-    likes: 88
   },
   {
     id: "school-fee-management-system",
@@ -145,8 +129,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/school-fee-management-system",
     liveUrl: "https://school-fee-management.vercel.app",
     github: "https://github.com/mohsinshahzad4142/school-fee-management-system",
-    views: 390,
-    likes: 54
   },
   {
     id: "doctor-management",
@@ -157,8 +139,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/doctor-management",
     liveUrl: "https://doctor-management.vercel.app",
     github: "https://github.com/mohsinshahzad4142/doctor-management",
-    views: 450,
-    likes: 70
   },
   {
     id: "mohsin-aesthetic-wear",
@@ -169,8 +149,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/mohsin-aesthetic-wear",
     liveUrl: "https://mohsin-aesthetic-wear.vercel.app",
     github: "https://github.com/mohsinshahzad4142/Mohsin-Aesthetic-Wear",
-    views: 520,
-    likes: 85
   },
   {
     id: "aesthetic-gym",
@@ -181,8 +159,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/aesthetic-gym",
     liveUrl: "https://aesthetic-gym.vercel.app",
     github: "https://github.com/mohsinshahzad4142/Aesthetic-Gym.",
-    views: 340,
-    likes: 49
   },
   {
     id: "modern-booking-restaurant",
@@ -193,8 +169,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/modern-booking-restaurant",
     liveUrl: "https://modern-booking-restaurant.vercel.app",
     github: "https://github.com/mohsinshahzad4142/Modern-booking-restaurant",
-    views: 410,
-    likes: 62
   },
   {
     id: "graphic-design-landing-page",
@@ -205,8 +179,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/graphic-design-landing-page",
     liveUrl: "https://graphic-design-landing.vercel.app",
     github: "https://github.com/mohsinshahzad4142/graphic-design-landing-page",
-    views: 310,
-    likes: 41
   },
   {
     id: "invoice-maker",
@@ -217,17 +189,9 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/invoice-maker",
     liveUrl: "https://invoice-maker-saas.vercel.app",
     github: "https://github.com/mohsinshahzad4142/invoice-maker",
-    views: 480,
-    likes: 76
   }
 ];
 
-const featuredAnalytics: Record<string, { views: number; likes: number }> = {
-  "smart-clinic-erp": { views: 856, likes: 142 },
-  "ai-resume-studio": { views: 640, likes: 98 },
-  "mohsin-ai-freelancer-assistant": { views: 710, likes: 115 },
-  "mohsin-aesthetic-wear": { views: 520, likes: 85 },
-};
 
 const normalizedProjects: ProjectCardData[] = [
   ...featuredProjects.map((project) => ({
@@ -239,12 +203,14 @@ const normalizedProjects: ProjectCardData[] = [
     caseStudy: `/projects/${project.slug}`,
     liveUrl: project.liveUrl,
     github: project.githubUrl,
-    views: featuredAnalytics[project.slug]?.views ?? 0,
-    likes: featuredAnalytics[project.slug]?.likes ?? 0,
+    views: null,
+    likes: null,
   })),
-  ...initialProjects.filter(
-    (project) => !featuredProjectSlugs.includes(project.id) && project.id !== "mohsinai-agent"
-  ),
+  ...initialProjects
+    .filter(
+      (project) => !featuredProjectSlugs.includes(project.id) && project.id !== "mohsinai-agent"
+    )
+    .map((project) => ({ ...project, views: null, likes: null })),
 ];
 
 type ProjectFilters = { query: string; category: string; technology: string; sort: string };
@@ -286,8 +252,8 @@ export default function ProjectsListingClient({
         liveUrl: project.liveUrl || existing?.liveUrl || "",
         github: project.githubUrl || existing?.github || "",
         caseStudy: "/projects/" + slug,
-        views: existing?.views ?? 0,
-        likes: existing?.likes ?? 0,
+        views: existing?.views ?? null,
+        likes: existing?.likes ?? null,
       };
 
       if (existingIndex >= 0) {
@@ -327,8 +293,8 @@ export default function ProjectsListingClient({
     })
     .sort((a, b) => {
       if (sortOption === "title-desc") return b.title.localeCompare(a.title);
-      if (sortOption === "views") return b.views - a.views;
-      if (sortOption === "likes") return b.likes - a.likes;
+      if (sortOption === "views") return (b.views ?? -1) - (a.views ?? -1);
+      if (sortOption === "likes") return (b.likes ?? -1) - (a.likes ?? -1);
       return a.title.localeCompare(b.title);
     });
 
@@ -364,7 +330,7 @@ export default function ProjectsListingClient({
       if (targets.length === 0) return;
 
       try {
-        const allStats: Record<string, { views: number; likes: number }> = {};
+        const allStats: Record<string, { views?: number | null; likes?: number | null }> = {};
 
         for (let index = 0; index < targets.length; index += 30) {
           const batch = targets.slice(index, index + 30);
@@ -389,9 +355,13 @@ export default function ProjectsListingClient({
             const slug = project.caseStudy.split("/").filter(Boolean).pop();
             const stats = slug ? allStats[slug] : undefined;
 
-            return stats
-              ? { ...project, views: stats.views, likes: stats.likes }
-              : project;
+            if (!stats) return project;
+
+            return {
+              ...project,
+              views: typeof stats.views === "number" ? stats.views : project.views,
+              likes: typeof stats.likes === "number" ? stats.likes : project.likes,
+            };
           })
         );
       } catch (error) {
@@ -499,8 +469,8 @@ export default function ProjectsListingClient({
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">{p.category}</span>
                 <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                  <span className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">
-                    <Eye size={12} className="text-blue-400" /> {p.views}
+                  <span className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800" aria-label={p.views === null ? "Views unavailable" : `${p.views} views`}>
+                    <Eye size={12} className="text-blue-400" aria-hidden="true" /> {p.views ?? "—"}
                   </span>
                   <button
                     type="button"
@@ -508,7 +478,7 @@ export default function ProjectsListingClient({
                     aria-label={`Like ${p.title}`}
                     className="flex items-center gap-1 bg-slate-950 hover:bg-slate-800 px-2.5 py-1 rounded-full border border-slate-800 text-slate-300 transition-all active:scale-95"
                   >
-                    <Heart size={12} className="text-red-500 fill-red-500/20" /> {p.likes}
+                    <Heart size={12} className="text-red-500 fill-red-500/20" aria-hidden="true" /> {p.likes ?? "—"}
                   </button>
                 </div>
               </div>

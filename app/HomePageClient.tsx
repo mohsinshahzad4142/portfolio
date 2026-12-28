@@ -19,13 +19,6 @@ interface FirestoreProjectData {
   githubUrl?: string;
 }
 
-const featuredAnalytics: Record<string, { views: number; likes: number }> = {
-  "smart-clinic-erp": { views: 856, likes: 142 },
-  "ai-resume-studio": { views: 640, likes: 98 },
-  "mohsin-ai-freelancer-assistant": { views: 710, likes: 115 },
-  "mohsin-aesthetic-wear": { views: 520, likes: 85 },
-};
-
 const initialProjects: HomeProject[] = featuredProjects.map((project) => ({
   id: project.id,
   title: project.title,
@@ -35,8 +28,8 @@ const initialProjects: HomeProject[] = featuredProjects.map((project) => ({
   caseStudy: `/projects/${project.slug}`,
   liveUrl: project.liveUrl,
   github: project.githubUrl,
-  views: featuredAnalytics[project.slug]?.views ?? 0,
-  likes: featuredAnalytics[project.slug]?.likes ?? 0,
+  views: null,
+  likes: null,
 }));
 
 function mergeProjectsWithDatabase(base: HomeProject[], firestoreProjects: FirestoreProjectData[]): HomeProject[] {
@@ -59,8 +52,8 @@ function mergeProjectsWithDatabase(base: HomeProject[], firestoreProjects: Fires
       liveUrl: project.liveUrl || existing?.liveUrl || "",
       github: project.githubUrl || existing?.github || "",
       caseStudy: `/projects/${slug}`,
-      views: existing?.views ?? 0,
-      likes: existing?.likes ?? 0,
+      views: existing?.views ?? null,
+      likes: existing?.likes ?? null,
     };
 
     if (existingIndex >= 0) mergedProjects[existingIndex] = syncedProject;
@@ -94,7 +87,12 @@ export default function HomePageClient({ firestoreProjects }: { firestoreProject
         setProjectsData((previous) => previous.map((project) => {
           const slug = project.caseStudy.split("/").filter(Boolean).pop();
           const stats = slug ? payload.stats?.[slug] : undefined;
-          return stats ? { ...project, views: stats.views, likes: stats.likes } : project;
+          if (!stats) return project;
+          return {
+            ...project,
+            views: typeof stats.views === "number" ? stats.views : project.views,
+            likes: typeof stats.likes === "number" ? stats.likes : project.likes,
+          };
         }));
       } catch {
       }

@@ -9,8 +9,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
 import { getPublicProjects } from "@/lib/publicProjects";
 import {
-  ENGAGEMENT_BASELINES,
-  getEngagementBaseline,
+  ENGAGEMENT_TARGET_IDS,
   isValidEngagementTarget,
 } from "@/lib/engagement";
 
@@ -24,7 +23,7 @@ async function getAllowedEngagementTargets(): Promise<Set<string>> {
   ]);
 
   return new Set(
-    [...Object.keys(ENGAGEMENT_BASELINES), ...dynamicTargets]
+    [...ENGAGEMENT_TARGET_IDS, ...dynamicTargets]
       .filter(isValidEngagementTarget)
   );
 }
@@ -139,29 +138,29 @@ function jsonResponse(
   return response;
 }
 
-async function ensureStats(target: string) {
-  const statsRef = adminDb.collection("engagementStats").doc(target);
-  const baseline = getEngagementBaseline(target);
+type StoredStats = { views: number | null; likes: number | null };
 
-  return adminDb.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(statsRef);
+function toStoredCount(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    return null;
+  }
 
-    if (snapshot.exists) {
-      const data = snapshot.data()!;
+  return Math.floor(value);
+}
 
-      return {
-        views: Number(data.views) || 0,
-        likes: Number(data.likes) || 0,
-      };
-    }
+async function readStoredStats(target: string): Promise<StoredStats> {
+  const snapshot = await adminDb.collection("engagementStats").doc(target).get();
 
-    transaction.set(statsRef, {
-      ...baseline,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  if (!snapshot.exists) {
+    return { views: null, likes: null };
+  }
 
-    return baseline;
-  });
+  const data = snapshot.data() ?? {};
+
+  return {
+    views: toStoredCount(data.views),
+    likes: toStoredCount(data.likes),
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -192,12 +191,12 @@ export async function GET(request: NextRequest) {
     const visitor = getVisitorToken(request);
     const visitorHash = hashVisitor(visitor.token);
 
-    const stats: Record<string, { views: number; likes: number }> = {};
+    const stats: Record<string, StoredStats> = {};
     const liked: Record<string, boolean> = {};
 
     for (const target of targets) {
       const [currentStats, visitorSnapshot] = await Promise.all([
-        ensureStats(target),
+        readStoredStats(target),
         adminDb
           .collection("engagementVisitors")
           .doc(`${visitorHash}_${target}`)
@@ -263,20 +262,16 @@ export async function POST(request: NextRequest) {
       .collection("engagementVisitors")
       .doc(`${visitorHash}_${target}`);
 
-    const baseline = getEngagementBaseline(target);
-
     const result = await adminDb.runTransaction(async (transaction) => {
       const statsSnapshot = await transaction.get(statsRef);
       const visitorSnapshot = await transaction.get(visitorRef);
 
-      const currentStats = statsSnapshot.exists
-        ? statsSnapshot.data()!
-        : baseline;
+      const currentStats = statsSnapshot.exists ? statsSnapshot.data()! : {};
 
       const visitorData = visitorSnapshot.data() || {};
 
-      let views = Number(currentStats.views) || 0;
-      let likes = Number(currentStats.likes) || 0;
+      let views = toStoredCount(currentStats.views) ?? 0;
+      let likes = toStoredCount(currentStats.likes) ?? 0;
       let liked = visitorData.liked === true;
 
       const visitorUpdate: Record<string, unknown> = {
