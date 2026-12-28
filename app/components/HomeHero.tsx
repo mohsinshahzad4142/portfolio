@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ArrowRight, ArrowUpRight, Bot, Eye, Heart } from "lucide-react";
+import { ArrowUpRight, Award, Eye, Heart } from "lucide-react";
 import HeroBackdrop from "@/app/components/HeroBackdrop";
 
 type Availability = { available: boolean; label: string };
@@ -159,26 +159,80 @@ export default function HomeHero() {
             tools. I focus on clean code, performance, security and clear communication from start to launch.
           </p>
 
-          <div className="mt-9 flex flex-wrap items-center gap-3">
+          <p className="mt-6 max-w-2xl text-pretty text-sm leading-relaxed text-home-muted sm:text-[15px]">
+            <span className="font-semibold text-home-text">Cost and fit:</span> projects start at $99 for an SEO and
+            performance fix, $149 for a WordPress site, $199 for an API, $299 for a full stack web app, $349 for an
+            online store, $399 for an AI feature and $499 for a SaaS dashboard. If your idea falls outside these, the
+            free call is where we scope it.{" "}
             <Link
-              href="/projects"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-home-accent px-5 text-sm font-semibold text-home-text shadow-lg shadow-home-accent/20 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent focus-visible:ring-offset-2 focus-visible:ring-offset-home-bg"
+              href="/services"
+              className="font-semibold text-home-accent underline decoration-home-accent/40 underline-offset-4 transition hover:decoration-home-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
             >
-              View projects <ArrowRight size={16} aria-hidden="true" />
+              See services and pricing
             </Link>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("open-portfolio-assistant"))}
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-home-accent/50 px-5 text-sm font-semibold text-home-text transition hover:bg-home-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
-            >
-              Open AI assistant <Bot size={16} aria-hidden="true" />
-            </button>
-            <Link
-              href="/book-call"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-home-surface px-5 text-sm font-semibold text-home-text transition hover:border-home-accent/60 hover:bg-home-surface/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
-            >
-              Book a call <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
+            .
+          </p>
+
+          <div className="mt-9 flex flex-col gap-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-5">
+              <div className="shrink-0">
+                <Link
+                  href="/book-call"
+                  aria-describedby="free-call-note"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-home-accent px-5 text-sm font-semibold text-home-text shadow-lg shadow-home-accent/20 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent focus-visible:ring-offset-2 focus-visible:ring-offset-home-bg"
+                >
+                  Book a free call <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+                <p id="free-call-note" className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-home-muted">
+                  30 minutes on Google Meet: we review your idea, goals and stack, and you leave with a clear scope and
+                  price range. Bring your idea, links to anything you already have, and a budget in mind.
+                </p>
+              </div>
+
+              <a
+                href="/DSTP_Certificate_%204BGXU6JMK%20mern.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex max-w-sm items-start gap-3 rounded-xl border border-home-surface bg-home-surface/30 px-4 py-3 text-left transition hover:border-home-accent/60 hover:bg-home-surface/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
+              >
+                <Award size={18} className="mt-0.5 shrink-0 text-home-accent" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-medium uppercase tracking-[0.16em] text-home-muted">
+                    Certificate &middot; DigiSkills.pk
+                  </span>
+                  <span className="mt-1 block text-sm font-semibold leading-snug text-home-text">
+                    Full Stack Development with MERN
+                  </span>
+                  <span className="mt-1 block text-xs leading-relaxed text-home-muted">
+                    ID 4BGXU6JMK &middot; view the certificate PDF (opens in a new tab)
+                  </span>
+                </span>
+              </a>
+            </div>
+
+            <nav aria-label="More ways to check my work" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <Link
+                href="/projects"
+                className="text-home-muted underline decoration-home-surface underline-offset-4 transition hover:text-home-text hover:decoration-home-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
+              >
+                View projects and case studies
+              </Link>
+              <a
+                href="/resume.pdf"
+                download
+                className="text-home-muted underline decoration-home-surface underline-offset-4 transition hover:text-home-text hover:decoration-home-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
+              >
+                Download CV (PDF)
+              </a>
+              <a
+                href="https://github.com/mohsinshahzad4142"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-home-muted underline decoration-home-surface underline-offset-4 transition hover:text-home-text hover:decoration-home-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-home-accent"
+              >
+                Browse GitHub repositories
+              </a>
+            </nav>
           </div>
         </div>
 
