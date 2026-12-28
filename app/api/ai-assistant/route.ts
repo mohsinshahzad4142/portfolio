@@ -1,175 +1,111 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/rateLimit";
+
+export const runtime = "nodejs";
+
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_FIELD_LENGTHS = { clientName: 100, serviceTitle: 160, projectDetails: 4_000 } as const;
+type AIAction = "summarize" | "reply" | "proposal";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getOptionalText(value: unknown, fallback: string, maxLength: number): string | null {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || value.length > maxLength) return null;
+  return value.trim();
+}
 
 export async function POST(request: Request) {
-  let action = "summarize";
-  let clientName = "Client";
-  let serviceTitle = "Service";
-  let projectDetails = "";
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ success: false, error: "Request is too large." }, { status: 413 });
+  }
 
-  const getFallbackResponse = () => {
-    if (action === "summarize") {
-      return `• Core Requirements: ${projectDetails}
-• Objective: High-performance implementation for ${serviceTitle}
-• Deliverable: Production-ready codebase`;
+  let body: unknown;
+  try {
+    const bodyText = await request.text();
+    if (Buffer.byteLength(bodyText, "utf8") > MAX_BODY_BYTES) {
+      return NextResponse.json({ success: false, error: "Request is too large." }, { status: 413 });
     }
+    body = JSON.parse(bodyText);
+  } catch {
+    return NextResponse.json({ success: false, error: "Invalid request data." }, { status: 400 });
+  }
 
-    if (action === "proposal") {
-      return `PROJECT PROPOSAL
+  if (!isRecord(body)) {
+    return NextResponse.json({ success: false, error: "Invalid request data." }, { status: 400 });
+  }
 
-Prepared for: ${clientName}
-Project: ${serviceTitle}
+  const rawAction = body.action ?? "summarize";
+  if (rawAction !== "summarize" && rawAction !== "reply" && rawAction !== "proposal") {
+    return NextResponse.json({ success: false, error: "Invalid action." }, { status: 400 });
+  }
+  const action: AIAction = rawAction;
+  const clientName = getOptionalText(body.clientName, "Client", MAX_FIELD_LENGTHS.clientName);
+  const serviceTitle = getOptionalText(body.serviceTitle, "Web Development", MAX_FIELD_LENGTHS.serviceTitle);
+  const projectDetails = getOptionalText(body.projectDetails, "", MAX_FIELD_LENGTHS.projectDetails);
+  if (clientName === null || serviceTitle === null || projectDetails === null) {
+    return NextResponse.json({ success: false, error: "One or more fields are invalid or too long." }, { status: 400 });
+  }
 
-1. PROJECT OVERVIEW
-Thank you for considering Mohsin Shahzad for your project. This proposal outlines the understanding and planned approach based on the requirements provided.
+  let rateLimit;
+  try {
+    rateLimit = await checkRateLimit({
+      headers: request.headers,
+      scope: "ai-assistant",
+      limit: 8,
+      windowMs: 10 * 60 * 1_000,
+    });
+  } catch {
+    return NextResponse.json({ success: false, error: "The assistant is temporarily unavailable." }, { status: 503 });
+  }
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { success: false, error: "Too many requests. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } },
+    );
+  }
 
-2. UNDERSTANDING OF REQUIREMENTS
-${projectDetails}
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json({ success: false, error: "The assistant is not configured." }, { status: 503 });
+  }
 
-3. PROPOSED SCOPE OF WORK
-• Review and finalize project requirements.
-• Plan the solution architecture and implementation.
-• Develop the agreed features and functionality.
-• Perform testing, quality assurance, and refinements.
-• Prepare the final deliverables.
-
-4. DEVELOPMENT APPROACH
-The project will be delivered in structured phases, with progress reviews and communication throughout development.
-
-5. DELIVERABLES
-• Agreed project functionality.
-• Tested and reviewed implementation.
-• Final project handover.
-
-6. TIMELINE
-To be confirmed after scope approval.
-
-7. PROJECT INVESTMENT
-To be confirmed after final scope and requirements approval.
-
-8. NEXT STEPS
-• Confirm the project scope.
-• Finalize timeline and investment.
-• Approve the proposal to begin.
-
-Best regards,
-Mohsin Shahzad`;
-    }
-
-    return `Hi ${clientName},
-
-Thank you for choosing Mohsin Shahzad for your project "${serviceTitle}". We have reviewed your requirements and are ready to get started.
-
-Looking forward to a great collaboration!
-
-Best regards,
-Mohsin Shahzad`;
-  };
+  const prompt = action === "summarize"
+    ? `Summarize the following client project requirements into clear bullet points. Identify the core requirements, objective, and expected deliverables.\n\nService: ${serviceTitle}\nProject Details: ${projectDetails}`
+    : action === "reply"
+      ? `Draft a professional, friendly client response on behalf of Mohsin Shahzad.\n\nClient: ${clientName}\nService: ${serviceTitle}\nProject Details: ${projectDetails}\n\nKeep the response clear, polite, and concise.`
+      : `Write a complete, professional client project proposal on behalf of Mohsin Shahzad.\n\nClient: ${clientName}\nProject: ${serviceTitle}\nProject Requirements:\n${projectDetails}\n\nInclude sections for overview, requirements, scope, approach, deliverables, timeline, investment, and next steps. Do not invent prices, deadlines, guarantees, or technical requirements. If timeline or investment details are missing, write that they are to be confirmed after scope approval. Do not claim client approval. End with: Best regards, Mohsin Shahzad.`;
 
   try {
-    const body = await request.json();
-
-    action = body.action || "summarize";
-    clientName = body.clientName || "Client";
-    serviceTitle = body.serviceTitle || "Web Development";
-    projectDetails = body.projectDetails || "No details provided.";
-
-    if (!["summarize", "reply", "proposal"].includes(action)) {
-      return NextResponse.json(
-        { success: false, error: "Invalid action" },
-        { status: 400 }
-      );
-    }
-
-    const apiKey = process.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({
-        success: true,
-        result: getFallbackResponse()
-      });
-    }
-
-    let prompt = "";
-
-    if (action === "summarize") {
-      prompt = `Summarize the following client project requirements into clear bullet points. Identify the core requirements, objective, and expected deliverables.
-
-Service: ${serviceTitle}
-Project Details: ${projectDetails}`;
-    } else if (action === "reply") {
-      prompt = `Draft a professional, friendly client response on behalf of Mohsin Shahzad.
-
-Client: ${clientName}
-Service: ${serviceTitle}
-Project Details: ${projectDetails}
-
-Keep the response clear, polite, and concise.`;
-    } else if (action === "proposal") {
-      prompt = `Write a complete, professional client project proposal on behalf of Mohsin Shahzad.
-
-Client: ${clientName}
-Service: ${serviceTitle}
-Project Requirements:
-${projectDetails}
-
-Include these sections:
-1. Proposal title and client details
-2. Project overview
-3. Understanding of requirements
-4. Scope of work
-5. Proposed development approach
-6. Deliverables
-7. Timeline
-8. Project investment
-9. Next steps
-
-Important instructions:
-- Tailor the proposal to the supplied project requirements.
-- Use professional, persuasive business language.
-- Make the scope and deliverables specific where the supplied details allow.
-- Do not invent prices, budgets, deadlines, guarantees, or technical requirements.
-- If timeline or investment information is missing, clearly write "To be confirmed after scope approval".
-- Do not claim that the client has approved anything.
-- Format the proposal with clear headings and readable bullet points.
-- End with "Best regards, Mohsin Shahzad".`;
-    }
-
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "llama-3.2-3b-preview",
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.7
-        })
-      }
-    );
-
-    const data = await response.json();
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "llama-3.2-3b-preview",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.7,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
 
     if (!response.ok) {
-      console.warn("AI assistant provider request failed:", data.error?.message || response.status);
-      return NextResponse.json({
-        success: true,
-        result: getFallbackResponse()
-      });
+      return NextResponse.json({ success: false, error: "The assistant provider is unavailable." }, { status: 502 });
     }
 
-    const result =
-      data.choices?.[0]?.message?.content || getFallbackResponse();
+    const data = await response.json() as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+    };
+    const result = data.choices?.[0]?.message?.content;
+    if (typeof result !== "string" || !result.trim()) {
+      return NextResponse.json({ success: false, error: "The assistant returned no result." }, { status: 502 });
+    }
 
-    return NextResponse.json({ success: true, result });
-  } catch (error: any) {
-    console.error("AI assistant error:", error);
-
-    return NextResponse.json({
-      success: true,
-      result: getFallbackResponse()
-    });
+    return NextResponse.json({ success: true, result: result.trim() }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ success: false, error: "The assistant is temporarily unavailable." }, { status: 502 });
   }
 }

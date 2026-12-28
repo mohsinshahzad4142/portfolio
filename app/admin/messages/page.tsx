@@ -97,8 +97,7 @@ export default function AdminMessages() {
           setError("");
         }
       } catch (err: unknown) {
-        console.error("Messages API Error:", err);
-        if (active) setError(err instanceof Error ? err.message : "Could not load messages.");
+            if (active) setError(err instanceof Error ? err.message : "Could not load messages.");
       } finally {
         if (active) setLoading(false);
       }
@@ -140,9 +139,8 @@ export default function AdminMessages() {
       setSelectedMessage((current) =>
         current?.id === message.id ? { ...current, status: newStatus } : current
       );
-    } catch (err) {
-      console.error(err);
-      alert("Could not update message status.");
+    } catch {
+        alert("Could not update message status.");
     }
   };
 
@@ -167,9 +165,8 @@ export default function AdminMessages() {
       if (selectedMessage?.id === id) {
         setSelectedMessage(null);
       }
-    } catch (err) {
-      console.error(err);
-      alert("Could not delete message.");
+    } catch {
+        alert("Could not delete message.");
     }
   };
 

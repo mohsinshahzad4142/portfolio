@@ -9,9 +9,9 @@ export default function CardPage() {
     if (navigator.share) {
       navigator.share({
         title: "Mohsin Shahzad - Digital Business Card",
-        text: "Full-Stack Web Developer & Graphic Designer",
+        text: "Full Stack & AI Developer",
         url: window.location.href,
-      }).catch(console.log);
+      }).catch(() => undefined);
     } else {
       navigator.clipboard.writeText(window.location.href);
       alert("🔗 Link copied to clipboard!");
@@ -52,14 +52,18 @@ export default function CardPage() {
         <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center gap-4">
           <div className="w-16 h-16 bg-white rounded-xl p-1 flex items-center justify-center shrink-0">
             {/* Built-in responsive QR representation or image */}
-            <img 
-              src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://mohsinshahzad.vercel.app/card" 
-              alt="QR code to open Muhammad Mohsin Shahzad's digital business card" 
+            <img
+              src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://mohsinshahzad.vercel.app/card"
+              alt="QR code to open Muhammad Mohsin Shahzad's digital business card"
+              width={150}
+              height={150}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full rounded-lg"
             />
           </div>
           <div className="space-y-1 text-xs">
-            <h4 className="font-bold text-white flex items-center gap-1"><QrCode size={14} className="text-blue-400" /> Scan Digital Card</h4>
+            <h2 className="font-bold text-white flex items-center gap-1"><QrCode size={14} className="text-blue-400" aria-hidden="true" /> Scan Digital Card</h2>
             <p className="text-slate-400">Scan this QR code with any smartphone camera to save contact details instantly.</p>
           </div>
         </div>

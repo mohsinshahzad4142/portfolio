@@ -4,12 +4,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { ShieldCheck, Download, ExternalLink, Mail, Share2, Briefcase, Cpu } from "lucide-react";
 
+const PEOPLE_PER_HOUR_PROFILE_URL =
+  "https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy";
+
 export default function PublicProfilePage() {
   const shareablePlatforms = [
     { name: "LinkedIn", url: "https://www.linkedin.com/in/muhammad-mohsin-shahzad-273bb01bb/", category: "Professional Network" },
     { name: "GitHub", url: "https://github.com/mohsinshahzad4142", category: "Code Repository" },
     { name: "Upwork", url: "https://www.upwork.com/freelancers/~0171c1dda123ee65e4", category: "Freelance Platform" },
-    { name: "PeoplePerHour", url: "https://www.peopleperhour.com/freelancer/design/muhammad_mohsin-shahzad-full-stack-developer-next-js-react-zyyvjzqy", category: "Freelance Platform" },
+    { name: "PeoplePerHour", url: PEOPLE_PER_HOUR_PROFILE_URL, category: "Freelance Platform" },
     { name: "Fiverr", url: "https://www.fiverr.com/s/9d2vwoA", category: "Freelance Marketplace" },
   ];
 
@@ -51,7 +54,7 @@ export default function PublicProfilePage() {
                 Full-Stack Developer | SaaS & AI Web Applications
               </p>
               <p className="text-xs text-slate-400">
-                Pakistan | Remote Worldwide (UTC+5) | Response Time: &lt; 1 Hour
+                Pakistan | Remote Worldwide (UTC+5)
               </p>
             </div>
           </div>
@@ -116,24 +119,37 @@ export default function PublicProfilePage() {
 
         {/* Previous Freelance Experience */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Briefcase className="text-blue-500" size={20} /> Previous Freelance Experience
-          </h2>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Briefcase className="text-blue-500" size={20} /> Previous Freelance Experience
+            </h2>
+            <a
+              href={PEOPLE_PER_HOUR_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-blue-500/60 hover:text-white"
+            >
+              View my PeoplePerHour profile <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+            PeoplePerHour graphic design work
+          </p>
           <p className="text-xs text-slate-400 leading-relaxed">
             Earlier marketplace work included graphic design projects. These figures represent previous freelance work and are not presented as full-stack development earnings.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
               <p className="text-xl font-extrabold text-white">$270+</p>
-              <p className="text-[11px] text-slate-400">PeoplePerHour earnings</p>
+              <p className="text-[11px] text-slate-400">PeoplePerHour earnings (graphic design work)</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
               <p className="text-xl font-extrabold text-white">2</p>
-              <p className="text-[11px] text-slate-400">Completed marketplace projects</p>
+              <p className="text-[11px] text-slate-400">Completed PeoplePerHour projects (graphic design work)</p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900 border border-slate-800">
               <p className="text-xl font-extrabold text-white">5.0/5</p>
-              <p className="text-[11px] text-slate-400">Client feedback rating</p>
+              <p className="text-[11px] text-slate-400">PeoplePerHour client feedback rating (graphic design work)</p>
             </div>
           </div>
         </section>

@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink, CheckCircle2, Code2, GraduationCap, Award, Globe } from "lucide-react";
+import { ExternalLink, CheckCircle2, Code2, GraduationCap, Award, Globe, ArrowRight } from "lucide-react";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
+import { featuredProjects } from "@/data/featuredProjects";
 
-export const metadata: Metadata = {
-  title: "About Muhammad Mohsin Shahzad | Full Stack & AI Developer",
-  description:
-    "Full stack and AI developer building SaaS apps, dashboards and AI tools with Next.js, React, Node.js and Python. Based in Pakistan, working with global clients.",
-  alternates: { canonical: "/about" },
-};
+export const metadata: Metadata = createSeoMetadata({
+  title: "About Muhammad Mohsin Shahzad | Full Stack Developer",
+  description: "Muhammad Mohsin Shahzad is a full stack developer in Pakistan building Next.js applications, SaaS products and AI tools for clients worldwide.",
+  path: "/about",
+  keywords: ["Muhammad Mohsin Shahzad", "full stack developer in Pakistan", "Next.js developer", "freelance web developer"],
+});
 
 export default function AboutPage() {
 
@@ -151,37 +154,20 @@ export default function AboutPage() {
       verifyUrl: "https://digiskills.pk/verify",
     },
   ];
-  const projects = [
-    {
-      title: "Smart Clinic ERP",
-      tech: "Next.js, Firebase/Supabase, PWA",
-      desc: "Clinic management system with patient onboarding, token queues, consultation notes and revenue tracking. Works offline as a PWA.",
-      link: "https://github.com/mohsinshahzad4142",
-    },
-    {
-      title: "AI Resume Studio",
-      tech: "Next.js, Firebase, AI",
-      desc: "AI resume builder with ATS score evaluation and customizable templates.",
-      link: "https://github.com/mohsinshahzad4142",
-    },
-    {
-      title: "Freelancer AI Assistant",
-      tech: "Python FastAPI",
-      desc: "Backend tool that helps freelancers manage clients and track tasks automatically.",
-      link: "https://github.com/mohsinshahzad4142",
-    },
-    {
-      title: "Freelance Invoice Maker",
-      tech: "Next.js",
-      desc: "Invoice generator made for Upwork and PeoplePerHour freelancers.",
-      link: "https://github.com/mohsinshahzad4142",
-    },
-  ];
+  const projects = featuredProjects.map((project) => ({
+    title: project.title,
+    tech: project.stack.join(", "),
+    desc: project.description,
+    link: `/projects/${project.slug}`,
+  }));
 
   return (
     <>
-
-      <div className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-12 font-sans">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "About", url: "https://mohsinshahzad.vercel.app/about" },
+      ]} />
+      <main className="min-h-screen bg-slate-950 text-slate-100 pt-28 pb-16 px-4 max-w-5xl mx-auto space-y-12 font-sans">
         
         {/* Profile & Main Heading */}
         <div className="flex flex-col md:flex-row items-center gap-8 border-b border-slate-900 pb-10">
@@ -312,14 +298,12 @@ export default function AboutPage() {
                   <p className="text-xs text-slate-400 leading-relaxed">{p.desc}</p>
                 </div>
                 <div>
-                  <a
+                  <Link
                     href={p.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 underline pt-1"
                   >
-                    Live Demo / Code <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                    View case study <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             ))}
@@ -362,7 +346,7 @@ export default function AboutPage() {
           </Link>
         </div>
 
-      </div>
+      </main>
     </>
   );
 }

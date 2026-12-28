@@ -1,5 +1,6 @@
 import React from "react";
 import Navbar from "@/components/navbar";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 import { Sparkles, CheckCircle2, GitCommit, Rocket } from "lucide-react";
 
 export default function ChangelogPage() {
@@ -32,6 +33,10 @@ export default function ChangelogPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: "https://mohsinshahzad.vercel.app/" },
+        { name: "Website Changelog", url: "https://mohsinshahzad.vercel.app/changelog" },
+      ]} />
       <Navbar />
       <div className="max-w-4xl mx-auto px-4 pt-32 pb-20">
         <div className="space-y-3 mb-12">
@@ -54,7 +59,7 @@ export default function ChangelogPage() {
                   </div>
                   <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">{rel.badge}</span>
                 </div>
-                <h3 className="text-lg font-bold text-white">{rel.title}</h3>
+                <h2 className="text-lg font-bold text-white">{rel.title}</h2>
                 <p className="text-xs text-slate-300 leading-relaxed">{rel.description}</p>
                 <ul className="space-y-2 pt-2 border-t border-slate-800">
                   {rel.items.map((item, i) => (

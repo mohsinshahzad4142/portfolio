@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "Developer Resources | Mohsin Shahzad",
-  description:
-    "Explore developer resources and practical materials for modern web development, Next.js, and technical SEO.",
-  robots: {
-    index: false,
-    follow: true,
-  },
-};
+  description: "Browse practical development guides, templates, and checklists for Next.js, full-stack web development, and technical SEO.",
+  path: "/resources",
+  index: false,
+});
 
 export default function ResourcesLayout({
   children,

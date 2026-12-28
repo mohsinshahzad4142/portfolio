@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
+import { createSeoMetadata } from "@/lib/seoMetadata";
 
-export const metadata: Metadata = {
-  title: "Full-Stack Web Development Services | Next.js & AI",
-  description:
-    "Explore web development services by Muhammad Mohsin Shahzad: Next.js, SaaS, WordPress, eCommerce, API development, Python, and AI-powered applications.",
-  alternates: {
-    canonical: "/services",
-  },
-};
+export const metadata: Metadata = createSeoMetadata({
+  title: "Next.js & Full Stack Development Services",
+  description: "Compare fixed-scope Next.js, full stack, SaaS, e-commerce, WordPress and AI development services with transparent starting prices.",
+  path: "/services",
+});
 
 export default function ServicesLayout({
   children,

@@ -133,8 +133,7 @@ export default function AdminOrders() {
           setError("");
         }
       } catch (err: unknown) {
-        console.error("Orders fetch error:", err);
-        if (active) {
+            if (active) {
           setError(err instanceof Error ? err.message : "Could not load orders.");
         }
       } finally {
@@ -194,8 +193,7 @@ export default function AdminOrders() {
         })
       );
     } catch (err: unknown) {
-      console.error("Order update error:", err);
-      setActionError(err instanceof Error ? err.message : "Could not update order.");
+        setActionError(err instanceof Error ? err.message : "Could not update order.");
     } finally {
       setUpdatingId(null);
     }
@@ -358,10 +356,10 @@ export default function AdminOrders() {
 
         <div className="space-y-1">
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <ShoppingBag className="text-blue-400" /> Client Orders & AI Assistant
+            <ShoppingBag className="text-blue-400" /> Client Bookings & Orders
           </h1>
           <p className="text-slate-400">
-            Manage orders, verify payments, generate AI insights, and send replies.
+            Manage service bookings and orders, verify payments, and update project status.
           </p>
         </div>
 

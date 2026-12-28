@@ -1,401 +1,213 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, FileText, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 
-interface BlogPost {
+type BlogPost = {
   id: string;
+  title?: string;
+  slug?: string;
+  excerpt?: string;
+  content?: string;
+  image?: string;
+  coverImage?: string;
+  tags?: string[] | string;
+  createdAt?: unknown;
+  published?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+};
+
+type BlogForm = {
   title: string;
   slug: string;
   excerpt: string;
   content: string;
-  coverImage: string;
-  tags: string[];
-  createdAt: unknown;
+  image: string;
+  tags: string;
   published: boolean;
-}
-interface AdminBlogsResponse {
-  collections?: {
-    collection: string;
-    records?: BlogPost[];
-  }[];
-}
+  seoTitle: string;
+  seoDescription: string;
+};
 
-function getBlogTimestamp(value: unknown): number {
-  if (value instanceof Date) return value.getTime();
+const emptyForm: BlogForm = {
+  title: "",
+  slug: "",
+  excerpt: "",
+  content: "",
+  image: "",
+  tags: "",
+  published: false,
+  seoTitle: "",
+  seoDescription: "",
+};
 
-  if (typeof value === "string" || typeof value === "number") {
-    const parsed = new Date(value).getTime();
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-
-  if (typeof value === "object" && value !== null) {
-    const timestamp = value as {
-      seconds?: unknown;
-      _seconds?: unknown;
-      toDate?: () => Date;
-    };
-
-    if (typeof timestamp.toDate === "function") {
-      const date = timestamp.toDate();
-      return date instanceof Date && Number.isFinite(date.getTime())
-        ? date.getTime()
-        : 0;
-    }
-
-    if (typeof timestamp.seconds === "number") return timestamp.seconds * 1000;
-    if (typeof timestamp._seconds === "number") return timestamp._seconds * 1000;
-  }
-
-  return 0;
+function toForm(post: BlogPost): BlogForm {
+  return {
+    title: post.title ?? "",
+    slug: post.slug ?? "",
+    excerpt: post.excerpt ?? "",
+    content: post.content ?? "",
+    image: post.image ?? post.coverImage ?? "",
+    tags: Array.isArray(post.tags) ? post.tags.join(", ") : post.tags ?? "",
+    published: post.published === true,
+    seoTitle: post.seoTitle ?? "",
+    seoDescription: post.seoDescription ?? "",
+  };
 }
 
-function formatBlogDate(value: unknown): string {
-  const time = getBlogTimestamp(value);
-  return time > 0 ? new Date(time).toLocaleDateString() : "Just now";
+function getDate(value: unknown): string {
+  const date = typeof value === "string" || typeof value === "number" ? new Date(value) : null;
+  return date && Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date)
+    : "Date not set";
+}
+
+function slugify(value: string): string {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 export default function AdminBlogsPage() {
-  const [blogs, setBlogs] = useState<BlogPost[]>([]);
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [form, setForm] = useState<BlogForm>(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  // Form states
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [excerpt, setExcerpt] = useState('');
-  const [content, setContent] = useState('');
-  const [coverImage, setCoverImage] = useState('');
-  const [tags, setTags] = useState('');
-  const [published, setPublished] = useState(true);
-
-  // Fetch blogs from Firestore
-  const fetchBlogs = async () => {
+  const loadPosts = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
       const response = await fetch("/api/admin/data", { cache: "no-store" });
-      if (!response.ok) {
-        throw new Error("Could not load blogs. Please check admin login.");
-      }
-
-      const result = (await response.json()) as AdminBlogsResponse;
-      const blogCollection = result.collections?.find(
-        (item) => item.collection === "blogs"
-      );
-
-      const blogList = [...(blogCollection?.records ?? [])].sort(
-        (a, b) => getBlogTimestamp(b.createdAt) - getBlogTimestamp(a.createdAt)
-      );
-
-      setBlogs(blogList);
-    } catch (error) {
-      console.error('Error fetching blogs:', error);
+      if (!response.ok) throw new Error(response.status === 401 ? "Sign in to the admin dashboard to manage posts." : "Unable to load blog posts.");
+      const result = await response.json();
+      const collection = result.collections?.find((item: { collection?: string }) => item.collection === "blogs");
+      setPosts(Array.isArray(collection?.records) ? collection.records : []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load blog posts.");
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      void fetchBlogs();
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
   }, []);
 
-  // Auto-generate slug from title
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setTitle(val);
-    const generatedSlug = val
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
-    setSlug(generatedSlug);
-  };
-// Handle Cloudinary Image Upload with Debugging
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => { void loadPosts(); }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [loadPosts]);
 
-    setUploadingImage(true);
+  function resetForm() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setError("");
+    setNotice("");
+  }
 
-    const formData = new FormData();
-    formData.append("file", file);
+  function update<K extends keyof BlogForm>(field: K, value: BlogForm[K]) {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
 
-    const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "ml_default";
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-
-    formData.append("upload_preset", uploadPreset);
-
-    console.log("Uploading to Cloud:", cloudName, "Preset:", uploadPreset);
+  async function savePost(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const payload = {
+      ...form,
+      slug: slugify(form.slug || form.title),
+      tags: form.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
+    };
 
     try {
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      console.log("Cloudinary Response:", data); // Check browser console for exact error message if any
-
-      if (data.secure_url) {
-        setCoverImage(data.secure_url);
-        alert("Image uploaded successfully to Cloudinary! ðŸ“¸");
-      } else {
-        throw new Error(data.error?.message || "Upload failed");
-      }
-    } catch (error: unknown) {
-      console.error("Upload error:", error);
-      const message = error instanceof Error ? error.message : "Check console";
-    } finally {
-      setUploadingImage(false);
-    }
-  };
-  // Save Blog to Firestore
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !content || !slug) {
-      alert('Please fill in Title, Slug, and Content.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const tagArray = tags.split(',').map((t) => t.trim()).filter(Boolean);
-
       const response = await fetch("/api/admin/data", {
-        method: "POST",
+        method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          collection: "blogs",
-          data: {
-            title,
-            slug,
-            excerpt,
-            content,
-            coverImage: coverImage || "https://images.unsplash.com/photo-1555066931-4365d14bab8c",
-            tags: tagArray,
-            createdAt: new Date().toISOString(),
-            published,
-          },
-        }),
+        body: JSON.stringify({ collection: "blogs", ...(editingId ? { id: editingId } : {}), data: payload }),
       });
-
-      if (!response.ok) {
-        throw new Error("Blog save failed. Please check admin login.");
-      }
-
-      alert('Blog post published successfully! ðŸš€');
-      // Reset form
-      setTitle('');
-      setSlug('');
-      setExcerpt('');
-      setContent('');
-      setCoverImage('');
-      setTags('');
-      fetchBlogs();
-    } catch (error) {
-      console.error('Error saving blog:', error);
-      alert('Failed to publish blog.');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to save this post.");
+      resetForm();
+      setNotice(payload.published ? "Post published." : "Draft saved.");
+      await loadPosts();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save this post.");
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
-  };
+  }
 
-  // Delete Blog
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this blog post?')) {
-      try {
-        const response = await fetch("/api/admin/data", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ collection: "blogs", id }),
-        });
-
-        if (!response.ok) {
-          throw new Error("Blog deletion failed. Please check admin login.");
-        }
-        setBlogs(blogs.filter((b) => b.id !== id));
-      } catch (error) {
-        console.error('Error deleting blog:', error);
-      }
+  async function deletePost(id: string) {
+    if (!window.confirm("Permanently delete this post?")) return;
+    setError("");
+    try {
+      const response = await fetch("/api/admin/data", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ collection: "blogs", id }),
+      });
+      if (!response.ok) throw new Error("Unable to delete this post.");
+      setPosts((current) => current.filter((post) => post.id !== id));
+      if (editingId === id) resetForm();
+      setNotice("Post deleted.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to delete this post.");
     }
-  };
+  }
+
+  const inputClass = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-sky-400";
+  const labelClass = "mb-1.5 block text-sm font-medium text-slate-300";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 md:p-10">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8 border-b border-slate-800 pb-4">
+    <main className="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-8">
+      <div className="mx-auto max-w-6xl space-y-8">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">ðŸ“ Blog Management</h1>
-            <p className="text-slate-400 text-sm mt-1">Create, manage, and publish articles directly to Firestore.</p>
+            <Link href="/admin" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft size={16} /> Admin dashboard</Link>
+            <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight"><FileText className="text-sky-400" /> Blog library</h1>
+            <p className="mt-2 text-sm text-slate-400">Write and manage published articles and drafts. Nothing is published until you choose it.</p>
           </div>
-          <Link href="/admin/orders" className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm font-medium transition">
-            â† Back to Orders
-          </Link>
-        </div>
+          <button type="button" onClick={() => { resetForm(); document.getElementById("blog-editor")?.scrollIntoView({ behavior: "smooth" }); }} className="inline-flex items-center gap-2 rounded-lg bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-300"><Plus size={16} /> New post</button>
+        </header>
 
-        {/* Create Blog Form */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-12 shadow-xl">
-          <h2 className="text-xl font-semibold mb-4 text-purple-400">âœ¨ Create New Blog Post</h2>
+        {(error || notice) && <p role={error ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm ${error ? "border-rose-900 bg-rose-950/50 text-rose-200" : "border-emerald-900 bg-emerald-950/40 text-emerald-200"}`}>{error || notice}</p>}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Blog Title</label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={handleTitleChange}
-                  placeholder="e.g. How I built a Real-time SaaS Dashboard"
-                  required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-slate-100 focus:outline-none focus:border-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">URL Slug</label>
-                <input
-                  type="text"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="how-i-built-realtime-saas"
-                  required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-slate-100 focus:outline-none focus:border-purple-500 font-mono text-sm"
-                />
-              </div>
+        <section id="blog-editor" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-7">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <div><h2 className="text-lg font-semibold">{editingId ? "Edit post" : "Create a post"}</h2><p className="mt-1 text-sm text-slate-400">SEO fields are optional; the post content and excerpt remain the source of truth.</p></div>
+            {editingId && <button type="button" onClick={resetForm} aria-label="Cancel editing" className="rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X size={18} /></button>}
+          </div>
+          <form onSubmit={savePost} className="space-y-5">
+            <div className="grid gap-5 md:grid-cols-2">
+              <div><label className={labelClass} htmlFor="post-title">Title</label><input id="post-title" className={inputClass} maxLength={180} required value={form.title} onChange={(event) => { const value = event.target.value; setForm((current) => ({ ...current, title: value, slug: editingId ? current.slug : slugify(value) })); }} /></div>
+              <div><label className={labelClass} htmlFor="post-slug">URL slug</label><input id="post-slug" className={inputClass} maxLength={180} required value={form.slug} onChange={(event) => update("slug", slugify(event.target.value))} /><p className="mt-1 text-xs text-slate-500">/blog/{form.slug || "your-post-slug"}</p></div>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Cover Image (Cloudinary URL or Upload)</label>
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    value={coverImage}
-                    onChange={(e) => setCoverImage(e.target.value)}
-                    placeholder="https://res.cloudinary.com/.../image.jpg"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-slate-100 focus:outline-none focus:border-purple-500 text-sm"
-                  />
-                  <label className="cursor-pointer bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-lg text-sm font-medium flex items-center justify-center transition shrink-0">
-                    {uploadingImage ? 'Uploading...' : 'ðŸ“ Upload'}
-                    <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                  </label>
-                </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div><label className={labelClass} htmlFor="post-image">Cover image URL</label><input id="post-image" type="url" className={inputClass} placeholder="https://…" value={form.image} onChange={(event) => update("image", event.target.value)} /></div>
+              <div><label className={labelClass} htmlFor="post-tags">Tags</label><input id="post-tags" className={inputClass} placeholder="Next.js, engineering" value={form.tags} onChange={(event) => update("tags", event.target.value)} /></div>
+            </div>
+            <div><label className={labelClass} htmlFor="post-excerpt">Excerpt</label><textarea id="post-excerpt" className={inputClass} rows={3} maxLength={600} value={form.excerpt} onChange={(event) => update("excerpt", event.target.value)} /></div>
+            <div><label className={labelClass} htmlFor="post-content">Article content</label><textarea id="post-content" className={`${inputClass} font-mono leading-relaxed`} rows={12} maxLength={100000} required value={form.content} onChange={(event) => update("content", event.target.value)} /></div>
+            <fieldset className="rounded-lg border border-slate-800 p-4">
+              <legend className="px-2 text-sm font-semibold text-slate-200">Search & social metadata</legend>
+              <div className="grid gap-5 md:grid-cols-2">
+                <div><label className={labelClass} htmlFor="seo-title">SEO title</label><input id="seo-title" className={inputClass} maxLength={70} value={form.seoTitle} onChange={(event) => update("seoTitle", event.target.value)} /><p className="mt-1 text-xs text-slate-500">{form.seoTitle.length}/70</p></div>
+                <div><label className={labelClass} htmlFor="seo-description">Meta description</label><textarea id="seo-description" className={inputClass} rows={2} maxLength={200} value={form.seoDescription} onChange={(event) => update("seoDescription", event.target.value)} /><p className="mt-1 text-xs text-slate-500">{form.seoDescription.length}/200</p></div>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Tags (comma separated)</label>
-                <input
-                  type="text"
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="Next.js, Firebase, Tailwind, Web Dev"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-slate-100 focus:outline-none focus:border-purple-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Short Excerpt (Card Summary)</label>
-              <textarea
-                value={excerpt}
-                onChange={(e) => setExcerpt(e.target.value)}
-                rows={2}
-                placeholder="A brief overview of what this article is about..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2.5 text-slate-100 focus:outline-none focus:border-purple-500 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Full Article Content (Markdown / HTML / Text)</label>
-              <textarea
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                rows={8}
-                placeholder="Write your detailed blog post content here..."
-                required
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-slate-100 focus:outline-none focus:border-purple-500 font-mono text-sm leading-relaxed"
-              />
-            </div>
-
-            <div className="flex justify-between items-center pt-2">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={published}
-                  onChange={(e) => setPublished(e.target.checked)}
-                  className="w-4 h-4 rounded bg-slate-950 border-slate-800 text-purple-600 focus:ring-purple-500"
-                />
-                <span className="text-sm text-slate-300 font-medium">Publish immediately</span>
-              </label>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-xl shadow-lg shadow-purple-900/30 transition disabled:opacity-50"
-              >
-                {submitting ? 'Publishing...' : 'Publish Blog Post ðŸš€'}
-              </button>
+            </fieldset>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-5">
+              <label className="inline-flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={form.published} onChange={(event) => update("published", event.target.checked)} className="size-4 accent-sky-400" /> Publish this post</label>
+              <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-sky-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-300 disabled:opacity-50"><Save size={16} />{saving ? "Saving…" : editingId ? "Save changes" : form.published ? "Publish post" : "Save draft"}</button>
             </div>
           </form>
-        </div>
+        </section>
 
-        {/* Existing Blogs List */}
-        <div>
-          <h2 className="text-xl font-semibold mb-4">ðŸ“š Published Articles ({blogs.length})</h2>
-
-          {loading ? (
-            <p className="text-slate-400">Loading blogs...</p>
-          ) : blogs.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
-              No blog posts found yet. Create your first post above! âœï¸
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {blogs.map((blog) => (
-                <div key={blog.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
-                  <div>
-                    {blog.coverImage && (
-                      <div className="h-40 w-full mb-4 rounded-xl overflow-hidden bg-slate-950">
-                        <img src={blog.coverImage} alt={blog.title} className="w-full h-full object-cover" />
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${blog.published ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}`}>
-                        {blog.published ? 'Live' : 'Draft'}
-                      </span>
-                      <span className="text-slate-500 text-xs">
-                        {formatBlogDate(blog.createdAt)}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-100 mb-2">{blog.title}</h3>
-                    <p className="text-slate-400 text-sm line-clamp-2 mb-4">{blog.excerpt || blog.content}</p>
-                  </div>
-
-                  <div className="flex justify-between items-center pt-4 border-t border-slate-800/80">
-                    <div className="flex flex-wrap gap-1">
-                      {blog.tags?.map((t, idx) => (
-                        <span key={idx} className="bg-slate-800 text-slate-300 text-xs px-2 py-0.5 rounded">
-                          #{t}
-                        </span>
-                      ))}
-                    </div>
-                    <button
-                      onClick={() => handleDelete(blog.id)}
-                      className="text-red-400 hover:text-red-300 text-sm font-medium p-2 transition"
-                    >
-                      ðŸ—‘ï¸ Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <section aria-labelledby="posts-heading">
+          <div className="mb-4 flex items-end justify-between"><div><h2 id="posts-heading" className="text-xl font-semibold">Your posts</h2><p className="mt-1 text-sm text-slate-400">{posts.length} {posts.length === 1 ? "entry" : "entries"} in Firestore</p></div></div>
+          {loading ? <p className="py-8 text-sm text-slate-400">Loading posts…</p> : posts.length === 0 ? <div className="rounded-xl border border-dashed border-slate-700 px-6 py-12 text-center"><FileText className="mx-auto mb-3 text-slate-500" size={24} /><p className="font-medium">No posts yet</p><p className="mt-1 text-sm text-slate-400">Create a post when you have content ready to publish.</p></div> : <div className="divide-y divide-slate-800 overflow-hidden rounded-xl border border-slate-800">{posts.map((post) => <article key={post.id} className="flex flex-col justify-between gap-4 bg-slate-900/40 p-5 sm:flex-row sm:items-center"><div className="min-w-0"><div className="mb-2 flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${post.published ? "bg-emerald-950 text-emerald-300" : "bg-slate-800 text-slate-300"}`}>{post.published ? "Published" : "Draft"}</span><span className="text-xs text-slate-500">{getDate(post.createdAt)}</span></div><h3 className="truncate font-semibold">{post.title || "Untitled"}</h3><p className="mt-1 truncate text-sm text-slate-400">{post.excerpt || "No excerpt"}</p><p className="mt-1 truncate font-mono text-xs text-slate-500">/blog/{post.slug}</p></div><div className="flex shrink-0 gap-2"><button type="button" onClick={() => { setEditingId(post.id); setForm(toForm(post)); setError(""); setNotice(""); document.getElementById("blog-editor")?.scrollIntoView({ behavior: "smooth" }); }} className="inline-flex items-center gap-2 rounded-md border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800"><Pencil size={14} /> Edit</button><button type="button" onClick={() => void deletePost(post.id)} aria-label={`Delete ${post.title || "untitled post"}`} className="rounded-md border border-slate-700 p-2 text-rose-300 hover:bg-rose-950"><Trash2 size={16} /></button></div></article>)}</div>}
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

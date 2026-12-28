@@ -1,42 +1,30 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import Image from "next/image";
+import BlogListingClient from "./BlogListingClient";
 import { getPublishedBlogs } from "@/lib/publicBlogs";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import { siteConfig } from "@/lib/siteMetadata";
+import BreadcrumbJsonLd from "@/app/components/BreadcrumbJsonLd";
 
 export const dynamic = "force-dynamic";
 
-const BASE_URL = "https://mohsinshahzad.vercel.app";
+const blogTitle = "Developer Blog | Muhammad Mohsin Shahzad";
+const blogDescription = "Practical tutorials and guides on Next.js, full-stack development, AI automation and technical SEO from Muhammad Mohsin Shahzad.";
 
-export const metadata: Metadata = {
-  title: "Developer Blog | Muhammad Mohsin Shahzad",
-  description:
-    "Explore practical tutorials, technology insights, and guides on Next.js, full-stack development, AI automation, and software engineering.",
-  alternates: {
-    canonical: `${BASE_URL}/blog`,
-  },
-  openGraph: {
-    title: "Developer Blog | Muhammad Mohsin Shahzad",
-    description:
-      "Practical tutorials, technology insights, and guides for modern web development and software engineering.",
-    url: `${BASE_URL}/blog`,
-    siteName: "Muhammad Mohsin Shahzad Portfolio",
-    type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
-    title: "Developer Blog | Muhammad Mohsin Shahzad",
-    description:
-      "Tutorials, technology insights, and practical guides for modern web development.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let blogs: Awaited<ReturnType<typeof getPublishedBlogs>> = [];
+
+  try {
+    blogs = await getPublishedBlogs();
+  } catch {
+    blogs = [];
+  }
+
+  if (blogs.length === 0) {
+    return createSeoMetadata({ title: blogTitle, description: blogDescription, path: "/blog", index: false });
+  }
+
+  return createSeoMetadata({ title: blogTitle, description: blogDescription, path: "/blog" });
+}
 
 function getDateValue(date: unknown): number {
   if (!date) return 0;
@@ -70,32 +58,6 @@ function getDateValue(date: unknown): number {
   return 0;
 }
 
-function formatDate(date: unknown): string {
-  const timestamp = getDateValue(date);
-
-  if (!timestamp) return "Recently Published";
-
-  return new Date(timestamp).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function createSlug(blog: {
-  id: string;
-  slug?: string;
-  title?: string;
-}) {
-  return (
-    blog.slug ||
-    blog.title
-      ?.toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") ||
-    blog.id
-  );
-}
-
 export default async function BlogPage() {
   let blogs: Awaited<ReturnType<typeof getPublishedBlogs>> = [];
   let loadError = false;
@@ -106,13 +68,16 @@ export default async function BlogPage() {
     blogs.sort(
       (a, b) => getDateValue(b.createdAt) - getDateValue(a.createdAt)
     );
-  } catch (error) {
-    console.error("Blog listing: Unable to load published articles:", error);
+  } catch {
     loadError = true;
   }
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
+      <BreadcrumbJsonLd items={[
+        { name: "Home", url: `${siteConfig.url}/` },
+        { name: "Blog", url: `${siteConfig.url}/blog` },
+      ]} />
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
           <span className="text-blue-400 uppercase tracking-widest text-sm font-semibold">
@@ -142,65 +107,18 @@ export default async function BlogPage() {
             </h2>
 
             <p className="text-slate-400 mt-3">
-              New articles will appear here after publishing from Admin.
+              New articles will appear here once they are published.
             </p>
           </div>
         )}
 
         {!loadError && blogs.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {blogs.map((blog) => {
-              const image = optimizeCloudinaryImageUrl(blog.image || blog.coverImage);
-              const tags = Array.isArray(blog.tags)
-                ? blog.tags.join("  ")
-                : blog.tags || "Technology";
-
-              return (
-                <article
-                  key={blog.id}
-                  className="group bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-blue-500/50 transition-all"
-                >
-                  <div className="relative aspect-video bg-slate-800 overflow-hidden">
-                    {image ? (
-                      <Image src={image} alt={blog.title || "Blog cover"} fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-blue-400 text-5xl font-bold">
-                        DEV
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-6 space-y-4">
-                    <div className="flex justify-between items-center gap-3">
-                      <span className="text-xs text-blue-400 font-semibold">
-                        {tags}
-                      </span>
-
-                      <span className="text-xs text-slate-500 whitespace-nowrap">
-                        {formatDate(blog.createdAt)}
-                      </span>
-                    </div>
-
-                    <h2 className="text-xl font-bold leading-snug group-hover:text-blue-400 transition-colors">
-                      {blog.title || "Untitled Article"}
-                    </h2>
-
-                    <p className="text-sm text-slate-400 leading-relaxed line-clamp-3">
-                      {blog.excerpt ||
-                        "Explore this article and discover more about modern technology."}
-                    </p>
-
-                    <Link
-                      href={`/blog/${createSlug(blog)}`}
-                      className="inline-flex items-center gap-2 text-sm font-bold text-blue-400 hover:text-blue-300 pt-2"
-                    >
-                      Read Article <span aria-hidden="true"></span>
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <BlogListingClient
+            posts={blogs.map((blog) => ({
+              ...blog,
+              createdAt: getDateValue(blog.createdAt),
+            }))}
+          />
         )}
       </section>
     </main>

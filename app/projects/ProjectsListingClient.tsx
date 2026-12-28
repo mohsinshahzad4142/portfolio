@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Eye, Heart, ExternalLink } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Heart, ExternalLink, Search, Share2 } from "lucide-react";
 import GitHubSection from "@/app/components/GitHubSection";
+import { featuredProjects, featuredProjectSlugs } from "@/data/featuredProjects";
 
 function GithubIcon({ size = 14 }: { size?: number }) {
   return (
@@ -23,8 +24,8 @@ interface ProjectCardData {
   caseStudy: string;
   liveUrl: string;
   github: string;
-  views: number;
-  likes: number;
+  views: number | null;
+  likes: number | null;
   image?: string;
 }
 interface FirestoreProject {
@@ -38,7 +39,7 @@ interface FirestoreProject {
   liveUrl?: string;
   githubUrl?: string;
 }
-const initialProjects: ProjectCardData[] = [
+const initialProjects: Omit<ProjectCardData, "views" | "likes">[] = [
   {
     id: "smart-clinic-erp",
     title: "Smart Clinic ERP",
@@ -48,8 +49,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/smart-clinic-erp",
     liveUrl: "https://smart-clinic-erp.vercel.app",
     github: "https://github.com/mohsinshahzad4142/smart-clinic-erp",
-    views: 856,
-    likes: 142
   },
   {
     id: "pharmacy-management-system",
@@ -60,8 +59,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/pharmacy-management-system",
     liveUrl: "https://pharmacy-management-system.vercel.app",
     github: "https://github.com/mohsinshahzad4142/pharmacy-management-system",
-    views: 410,
-    likes: 65
   },
   {
     id: "portfolio",
@@ -72,8 +69,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/portfolio",
     liveUrl: "https://mohsinshahzad.vercel.app",
     github: "https://github.com/mohsinshahzad4142/portfolio",
-    views: 640,
-    likes: 98
   },
   {
     id: "mohsinai",
@@ -84,8 +79,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/mohsinai",
     liveUrl: "https://mohsinai.vercel.app",
     github: "https://github.com/mohsinshahzad4142/mohsinai",
-    views: 530,
-    likes: 74
   },
   {
     id: "mohsinai-agent",
@@ -96,8 +89,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/mohsinai-agent",
     liveUrl: "https://mohsinai-agent.vercel.app",
     github: "https://github.com/mohsinshahzad4142/mohsinai-agent",
-    views: 710,
-    likes: 115
   },
   {
     id: "ai-seo-orchestrator",
@@ -108,8 +99,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/ai-seo-orchestrator",
     liveUrl: "https://ai-seo-orchestrator.vercel.app",
     github: "https://github.com/mohsinshahzad4142/ai-seo-orchestrator",
-    views: 490,
-    likes: 82
   },
   {
     id: "ai-company-os",
@@ -120,8 +109,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/ai-company-os",
     liveUrl: "https://ai-company-os.vercel.app",
     github: "https://github.com/mohsinshahzad4142/ai-company-os",
-    views: 620,
-    likes: 95
   },
   {
     id: "nexacommerce",
@@ -132,8 +119,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/nexacommerce",
     liveUrl: "https://nexacommerce.vercel.app",
     github: "https://github.com/mohsinshahzad4142/NexaCommerce",
-    views: 580,
-    likes: 88
   },
   {
     id: "school-fee-management-system",
@@ -144,8 +129,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/school-fee-management-system",
     liveUrl: "https://school-fee-management.vercel.app",
     github: "https://github.com/mohsinshahzad4142/school-fee-management-system",
-    views: 390,
-    likes: 54
   },
   {
     id: "doctor-management",
@@ -156,8 +139,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/doctor-management",
     liveUrl: "https://doctor-management.vercel.app",
     github: "https://github.com/mohsinshahzad4142/doctor-management",
-    views: 450,
-    likes: 70
   },
   {
     id: "mohsin-aesthetic-wear",
@@ -168,8 +149,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/mohsin-aesthetic-wear",
     liveUrl: "https://mohsin-aesthetic-wear.vercel.app",
     github: "https://github.com/mohsinshahzad4142/Mohsin-Aesthetic-Wear",
-    views: 520,
-    likes: 85
   },
   {
     id: "aesthetic-gym",
@@ -180,8 +159,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/aesthetic-gym",
     liveUrl: "https://aesthetic-gym.vercel.app",
     github: "https://github.com/mohsinshahzad4142/Aesthetic-Gym.",
-    views: 340,
-    likes: 49
   },
   {
     id: "modern-booking-restaurant",
@@ -192,8 +169,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/modern-booking-restaurant",
     liveUrl: "https://modern-booking-restaurant.vercel.app",
     github: "https://github.com/mohsinshahzad4142/Modern-booking-restaurant",
-    views: 410,
-    likes: 62
   },
   {
     id: "graphic-design-landing-page",
@@ -204,8 +179,6 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/graphic-design-landing-page",
     liveUrl: "https://graphic-design-landing.vercel.app",
     github: "https://github.com/mohsinshahzad4142/graphic-design-landing-page",
-    views: 310,
-    likes: 41
   },
   {
     id: "invoice-maker",
@@ -216,14 +189,41 @@ const initialProjects: ProjectCardData[] = [
     caseStudy: "/projects/invoice-maker",
     liveUrl: "https://invoice-maker-saas.vercel.app",
     github: "https://github.com/mohsinshahzad4142/invoice-maker",
-    views: 480,
-    likes: 76
   }
 ];
 
-export default function ProjectsListingClient({ firestoreProjects }: { firestoreProjects: FirestoreProject[] }) {
+
+const normalizedProjects: ProjectCardData[] = [
+  ...featuredProjects.map((project) => ({
+    id: project.id,
+    title: project.title,
+    category: project.category,
+    desc: project.description,
+    stack: project.stack,
+    caseStudy: `/projects/${project.slug}`,
+    liveUrl: project.liveUrl,
+    github: project.githubUrl,
+    views: null,
+    likes: null,
+  })),
+  ...initialProjects
+    .filter(
+      (project) => !featuredProjectSlugs.includes(project.id) && project.id !== "mohsinai-agent"
+    )
+    .map((project) => ({ ...project, views: null, likes: null })),
+];
+
+type ProjectFilters = { query: string; category: string; technology: string; sort: string };
+
+export default function ProjectsListingClient({
+  firestoreProjects,
+  initialFilters,
+}: {
+  firestoreProjects: FirestoreProject[];
+  initialFilters: ProjectFilters;
+}) {
   const [projects, setProjects] = useState<ProjectCardData[]>(() => {
-    const mergedProjects = [...initialProjects];
+    const mergedProjects = [...normalizedProjects];
 
     for (const project of firestoreProjects) {
       const slug = project.slug || project.id;
@@ -252,8 +252,8 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
         liveUrl: project.liveUrl || existing?.liveUrl || "",
         github: project.githubUrl || existing?.github || "",
         caseStudy: "/projects/" + slug,
-        views: existing?.views ?? 0,
-        likes: existing?.likes ?? 0,
+        views: existing?.views ?? null,
+        likes: existing?.likes ?? null,
       };
 
       if (existingIndex >= 0) {
@@ -265,6 +265,54 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
 
     return mergedProjects;
   });
+  const [searchQuery, setSearchQuery] = useState(initialFilters.query);
+  const [categoryFilter, setCategoryFilter] = useState(initialFilters.category);
+  const [technologyFilter, setTechnologyFilter] = useState(initialFilters.technology);
+  const [sortOption, setSortOption] = useState(initialFilters.sort);
+  const [shareMessage, setShareMessage] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (categoryFilter !== "All") params.set("category", categoryFilter);
+    if (technologyFilter !== "All") params.set("tech", technologyFilter);
+    if (sortOption !== "title-asc") params.set("sort", sortOption);
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  }, [categoryFilter, searchQuery, sortOption, technologyFilter]);
+
+  const categories = Array.from(new Set(projects.map((project) => project.category))).sort((a, b) => a.localeCompare(b));
+  const technologies = Array.from(new Set(projects.flatMap((project) => project.stack))).sort((a, b) => a.localeCompare(b));
+  const filteredProjects = projects
+    .filter((project) => {
+      const query = searchQuery.trim().toLowerCase();
+      const searchable = [project.title, project.desc, project.category, ...project.stack].join(" ").toLowerCase();
+      return (!query || searchable.includes(query))
+        && (categoryFilter === "All" || project.category === categoryFilter)
+        && (technologyFilter === "All" || project.stack.includes(technologyFilter));
+    })
+    .sort((a, b) => {
+      if (sortOption === "title-desc") return b.title.localeCompare(a.title);
+      if (sortOption === "views") return (b.views ?? -1) - (a.views ?? -1);
+      if (sortOption === "likes") return (b.likes ?? -1) - (a.likes ?? -1);
+      return a.title.localeCompare(b.title);
+    });
+
+  const shareProject = async (project: ProjectCardData) => {
+    const url = new URL(project.caseStudy, window.location.origin).toString();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: project.title, url });
+        setShareMessage(`Shared ${project.title}`);
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareMessage("Project link copied");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setShareMessage("Unable to share this project");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -272,7 +320,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
     const loadEngagement = async () => {
       const targets = Array.from(
         new Set([
-          ...initialProjects.map((project) =>
+          ...normalizedProjects.map((project) =>
             project.caseStudy.split("/").filter(Boolean).pop() || ""
           ),
           ...firestoreProjects.map((project) => project.slug || project.id || ""),
@@ -282,7 +330,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
       if (targets.length === 0) return;
 
       try {
-        const allStats: Record<string, { views: number; likes: number }> = {};
+        const allStats: Record<string, { views?: number | null; likes?: number | null }> = {};
 
         for (let index = 0; index < targets.length; index += 30) {
           const batch = targets.slice(index, index + 30);
@@ -307,14 +355,17 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
             const slug = project.caseStudy.split("/").filter(Boolean).pop();
             const stats = slug ? allStats[slug] : undefined;
 
-            return stats
-              ? { ...project, views: stats.views, likes: stats.likes }
-              : project;
+            if (!stats) return project;
+
+            return {
+              ...project,
+              views: typeof stats.views === "number" ? stats.views : project.views,
+              likes: typeof stats.likes === "number" ? stats.likes : project.likes,
+            };
           })
         );
       } catch (error) {
-        console.error("Project engagement load failed:", error);
-      }
+          }
     };
 
     loadEngagement();
@@ -351,8 +402,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
         )
       );
     } catch (error) {
-      console.error("Project like failed:", error);
-    }
+      }
   };
 
   return (
@@ -365,27 +415,70 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
         <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-400 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-800/60">
           Source Code & Case Studies
         </span>
-        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">All Projects & GitHub Repositories</h1>
+        <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight">Next.js Projects and Case Studies</h1>
         <p className="text-xs md:text-sm text-slate-400 max-w-2xl">
           Explore my complete collection of web applications, SaaS products, Python microservices, and live source code repositories. Click Live Demo or interact with likes!
         </p>
       </div>
 
+      <section aria-label="Search and filter projects" className="space-y-4">
+        <label className="relative block max-w-xl">
+          <Search size={16} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+          <span className="sr-only">Search projects</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search projects, categories, and technologies"
+            className="w-full rounded-xl border border-slate-800 bg-slate-900 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+        </label>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <label className="sr-only" htmlFor="project-category">Category</label>
+          <select id="project-category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none">
+            <option value="All">All categories</option>
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="project-technology">Technology</label>
+          <select id="project-technology" value={technologyFilter} onChange={(event) => setTechnologyFilter(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none">
+            <option value="All">All technologies</option>
+            {technologies.map((technology) => <option key={technology} value={technology}>{technology}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="project-sort">Sort projects</label>
+          <select id="project-sort" value={sortOption} onChange={(event) => setSortOption(event.target.value)} className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-sm text-slate-200 focus:border-blue-500 focus:outline-none">
+            <option value="title-asc">Title A–Z</option>
+            <option value="title-desc">Title Z–A</option>
+            <option value="views">Most viewed</option>
+            <option value="likes">Most liked</option>
+          </select>
+          <p className="text-xs text-slate-400" aria-live="polite">{filteredProjects.length} {filteredProjects.length === 1 ? "project" : "projects"}</p>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {projects.map((p) => (
+        {filteredProjects.length === 0 && (
+          <div className="col-span-full rounded-2xl border border-slate-800 bg-slate-900/60 px-6 py-16 text-center">
+            <h2 className="text-xl font-bold text-white">No projects found</h2>
+            <p className="mt-2 text-sm text-slate-400">Try a different search or clear the filters.</p>
+            <button type="button" onClick={() => { setSearchQuery(""); setCategoryFilter("All"); setTechnologyFilter("All"); setSortOption("title-asc"); }} className="mt-5 rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-blue-500 hover:text-white">Clear filters</button>
+          </div>
+        )}
+        {filteredProjects.map((p) => (
           <div key={p.id} className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">{p.category}</span>
                 <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                  <span className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800">
-                    <Eye size={12} className="text-blue-400" /> {p.views}
+                  <span className="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-md border border-slate-800" aria-label={p.views === null ? "Views unavailable" : `${p.views} views`}>
+                    <Eye size={12} className="text-blue-400" aria-hidden="true" /> {p.views ?? "—"}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleLike(p.id)}
+                    aria-label={`Like ${p.title}`}
                     className="flex items-center gap-1 bg-slate-950 hover:bg-slate-800 px-2.5 py-1 rounded-full border border-slate-800 text-slate-300 transition-all active:scale-95"
                   >
-                    <Heart size={12} className="text-red-500 fill-red-500/20" /> {p.likes}
+                    <Heart size={12} className="text-red-500 fill-red-500/20" aria-hidden="true" /> {p.likes ?? "—"}
                   </button>
                 </div>
               </div>
@@ -407,22 +500,14 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
               </a>
               <div className="flex items-center gap-3">
                 {p.caseStudy && (
-                  (
-                    ["smart-clinic-erp", "ai-resume-studio", "mohsin-ai-freelancer-assistant", "mohsin-aesthetic-wear"].includes(
-                      p.caseStudy.split("/").filter(Boolean).pop() || ""
-                    ) ||
-                    firestoreProjects.some(
-                      (project) =>
-                        (project.slug || project.id) ===
-                        p.caseStudy.split("/").filter(Boolean).pop()
-                    )
-                  )
-                ) && (
                   <Link href={p.caseStudy} className="font-semibold text-slate-300 hover:text-white flex items-center gap-1">
-                    Case Study <ArrowRight size={13} />
+                    Case Study <ArrowRight size={13} aria-hidden="true" />
                   </Link>
                 )}
-                <a href={p.github} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold">
+                <button type="button" onClick={() => void shareProject(p)} aria-label={`Share ${p.title}`} className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded">
+                  <Share2 size={14} aria-hidden="true" />
+                </button>
+                <a href={p.github} target="_blank" rel="noopener noreferrer" aria-label={`${p.title} source code on GitHub`} className="text-slate-400 hover:text-white flex items-center gap-1 font-semibold">
                   <GithubIcon size={14} />
                 </a>
               </div>
@@ -430,6 +515,7 @@ export default function ProjectsListingClient({ firestoreProjects }: { firestore
           </div>
         ))}
       </div>
+      <p className="sr-only" aria-live="polite">{shareMessage}</p>
       <GitHubSection />
 
     </main>

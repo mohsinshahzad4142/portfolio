@@ -12,7 +12,7 @@ export async function GET() {
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json(
       { error: "Unauthorized" },
-      { status: 401 }
+      { status: 401, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 
@@ -24,9 +24,11 @@ export async function GET() {
       ...document.data(),
     }));
 
-    return NextResponse.json({ messages }, { status: 200 });
-  } catch (error) {
-    console.error("Admin messages API error:", error);
+    return NextResponse.json(
+      { messages },
+      { status: 200, headers: { "Cache-Control": "private, no-store" } }
+    );
+  } catch {
 
     return NextResponse.json(
       { error: "Unable to retrieve messages." },

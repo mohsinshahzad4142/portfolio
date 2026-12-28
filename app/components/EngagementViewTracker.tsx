@@ -20,8 +20,7 @@ export default function EngagementViewTracker({
         target,
       }),
     }).catch((error) => {
-      console.error("Engagement view tracking failed:", error);
-    });
+      });
   }, [target]);
 
   return null;

@@ -1,36 +1,40 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import ClientHeaderWrapper from "@/components/ClientHeaderWrapper";
 import FloatingWidgets from "@/app/components/FloatingWidgets";
-import { getPersonSchema, siteConfig } from "@/lib/siteMetadata";
+import VisualEffects from "@/app/components/VisualEffects";
+import { getPersonSchema, getProfessionalServiceSchema, siteConfig } from "@/lib/siteMetadata";
+import { createSeoMetadata } from "@/lib/seoMetadata";
+import { Analytics } from "@vercel/analytics/next";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mohsinshahzad.vercel.app"),
-  alternates: { canonical: "/" },
-  title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-  description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-  openGraph: {
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-    url: "https://mohsinshahzad.vercel.app",
-    siteName: "Muhammad Mohsin Shahzad Portfolio",
-    type: "website",
-    images: [{
-      url: "https://mohsinshahzad.vercel.app/mohsin2.webp",
-      width: 763,
-      height: 1017,
-      alt: "Muhammad Mohsin Shahzad - Full Stack & AI Developer",
-    }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "AI SaaS & Full Stack Developer | Build Scalable MVPs with Next.js, React, Python",
-    description: "Portfolio of Muhammad Mohsin Shahzad - Full Stack & AI Developer specializing in Next.js, React, TypeScript, and Python.",
-    images: ["https://mohsinshahzad.vercel.app/mohsin2.webp"],
-  },
+  metadataBase: new URL(siteConfig.url),
+  ...createSeoMetadata({
+    title: "Muhammad Mohsin Shahzad | Full Stack Developer, Pakistan",
+    description: "Muhammad Mohsin Shahzad is a full stack developer in Pakistan building Next.js web apps, SaaS dashboards and AI tools for clients worldwide.",
+    path: "/",
+    keywords: siteConfig.keywords,
+  }),
+  applicationName: `${siteConfig.name} — Portfolio`,
+  authors: [{ name: siteConfig.name, url: siteConfig.url }],
+  creator: siteConfig.name,
+  publisher: siteConfig.name,
+  category: "technology",
+  formatDetection: { telephone: false, email: false, address: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  colorScheme: "dark light",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#05070c" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+  ],
 };
 
 export default function RootLayout({
@@ -39,8 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className={`${inter.className} bg-slate-950 text-slate-100 antialiased`} suppressHydrationWarning>
+    <html lang="en" className="dark bg-home-bg" suppressHydrationWarning>
+      <body className={`${inter.variable} ${geistMono.variable} font-sans bg-slate-950 text-slate-100 antialiased`} suppressHydrationWarning>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -48,25 +52,28 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@graph": [
                 getPersonSchema(),
+                getProfessionalServiceSchema(),
                 {
                   "@type": "WebSite",
                   "@id": `${siteConfig.url}/#website`,
                   "url": siteConfig.url,
                   "name": siteConfig.name,
+                  "description": siteConfig.description,
                   "inLanguage": "en",
                   "publisher": {
                     "@id": `${siteConfig.url}/#person`
                   }
                 }
               ]
-            })
+            }).replace(/</g, "\\u003c")
           }}
         />
+        <VisualEffects />
         <ClientHeaderWrapper />
         <FloatingWidgets />
         {children}
+        <Analytics />
       </body>
     </html>
   );
 }
-

@@ -19,7 +19,7 @@ export const servicesData: ServiceItem[] = [
     timeline: "7-14 days",
     revisions: "2 revisions",
     description: "Fast, SEO-friendly web apps built with Next.js, React and TypeScript, from business websites to full web applications.",
-    slug: "/services/nextjs-development",
+    slug: "/services/nextjs-full-stack-developer",
     included: ["Responsive UI", "Next.js + TypeScript", "Backend / API", "Database integration", "Vercel deployment"]
   },
   {
@@ -41,7 +41,7 @@ export const servicesData: ServiceItem[] = [
     timeline: "7-14 days",
     revisions: "3 revisions",
     description: "Add OpenAI or Gemini to your product: chatbots, automation, content generation and smart workflows.",
-    slug: "/services/ai-web-apps",
+    slug: "/services/ai-web-app",
     included: ["OpenAI / Gemini API", "Prompt design", "Streaming chat UI", "Usage limits & security"]
   },
   {

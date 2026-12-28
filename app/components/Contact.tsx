@@ -13,10 +13,14 @@ export default function Contact() {
 
   const email = "mohsinshahzad4142@gmail.com";
 
-  const copyEmailToClipboard = () => {
-    navigator.clipboard.writeText(email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyEmailToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setStatus({ type: "error", msg: "Clipboard access is unavailable. Please copy the email address manually." });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,9 +59,8 @@ export default function Contact() {
       });
 
       setFormData({ name: "", email: "", message: "", honeypot: "" });
-    } catch (error) {
-      console.error("Contact submission error:", error);
-
+    } catch {
+  
       setStatus({
         type: "error",
         msg: "Network error. Please check your connection and try again.",
@@ -93,9 +96,11 @@ export default function Contact() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
         
         {/* 1. Direct Email Copy */}
-        <div 
+        <button
+          type="button"
           onClick={copyEmailToClipboard}
-          className="p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-blue-500 transition-all cursor-pointer group flex items-center justify-between"
+          aria-label={`Copy ${email} to clipboard`}
+          className="w-full text-left p-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 hover:border-blue-500 transition-all cursor-pointer group flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">Ã¢Å“â€°Ã¯Â¸Â</div>
@@ -107,7 +112,7 @@ export default function Contact() {
           <span className="text-xs bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-lg">
             {copied ? 'Copied!' : 'Copy'}
           </span>
-        </div>
+        </button>
 
         {/* 2. Upwork */}
         <a
@@ -202,8 +207,8 @@ export default function Contact() {
         <form onSubmit={handleSubmit} className="space-y-6 text-left">
           
           {/* Ã°Å¸â€ºÂ¡Ã¯Â¸Â Honeypot Field (Anti-Spam) - Visually Hidden */}
-          <div style={{ display: 'none' }}>
-            <label htmlFor="honeypot">Do not fill this out if you are human</label>
+<div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="honeypot">Leave this field empty</label>
             <input
               type="text"
               id="honeypot"
@@ -217,10 +222,13 @@ export default function Contact() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Name</label>
+<label htmlFor="contact-name" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Name</label>
               <input
+                id="contact-name"
                 type="text"
                 required
+                maxLength={100}
+                autoComplete="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -228,10 +236,13 @@ export default function Contact() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Email</label>
+<label htmlFor="contact-email" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Email</label>
               <input
+                id="contact-email"
                 type="email"
                 required
+                maxLength={254}
+                autoComplete="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -241,10 +252,12 @@ export default function Contact() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Message</label>
+<label htmlFor="contact-message" className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Message</label>
             <textarea
+              id="contact-message"
               rows={4}
               required
+              maxLength={2000}
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -252,8 +265,8 @@ export default function Contact() {
             ></textarea>
           </div>
 
-          {status.msg && (
-            <div className={`p-4 rounded-xl text-sm ${status.type === "success" ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
+      {status.msg && (
+            <div role="status" aria-live="polite" className={`p-4 rounded-xl text-sm ${status.type === "success" ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
               {status.msg}
             </div>
           )}
